@@ -9,6 +9,8 @@ add = ''.join(f'    <uses-permission android:name="{x}" />\n' for x in perms if 
 s = s.replace('    <application', add + '    <application', 1)
 svc = ('        <service android:name="fr.almeldawy.quranradio.RadioService" android:exported="false"\n'
        '            android:foregroundServiceType="mediaPlayback" />\n')
+if 'networkSecurityConfig' not in s:
+    s = s.replace('<application', '<application\n        android:networkSecurityConfig="@xml/network_security_config"', 1)
 s = s.replace('    </application>', svc + '    </application>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 print(s)

@@ -37,7 +37,7 @@ jobs:
       - name: Le flux de la radio répond-il ?
         run: |
           curl -sSL -m 20 -r 0-200000 -o /tmp/flux.bin -D /tmp/entetes.txt "https://stream.radiojar.com/4wqre23fytzuv" || true
-          grep -i "content-type" /tmp/entetes.txt || true
+          grep -iE "^(HTTP|location|content-type)" /tmp/entetes.txt || true
           ls -l /tmp/flux.bin || true
           file /tmp/flux.bin || true
 
