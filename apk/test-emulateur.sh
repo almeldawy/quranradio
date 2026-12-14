@@ -62,13 +62,16 @@ shot 6-arret
 # Arrêt depuis la notification
 python3 apk/tap.py | tee -a $OUT/appuis.txt
 for i in $(seq 1 25); do playing && break; sleep 2; done
-adb shell am startservice -n $PKG/.RadioService -a fr.almeldawy.quranradio.STOP >/dev/null 2>&1 || adb shell am start-foreground-service -n $PKG/.RadioService -a fr.almeldawy.quranradio.STOP >/dev/null
-sleep 3
+adb shell cmd statusbar expand-notifications; sleep 3; shot 7-notification-avant-arret
+python3 apk/tap.py "Arrêter" | tee -a $OUT/appuis.txt || python3 apk/tap.py "ARRÊTER" | tee -a $OUT/appuis.txt
+sleep 3; adb shell cmd statusbar collapse; sleep 1
 ! playing && ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Bouton « Arrêter » de la notification" $?
 
 adb logcat -d > $OUT/logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime: .*$PKG" $OUT/logcat.txt > $OUT/plantages.txt
 [ ! -s $OUT/plantages.txt ]; res "Aucun plantage dans le journal Android" $?
 grep -E "RadioService|Capacitor/Console|chromium" $OUT/logcat.txt | tail -80 > $OUT/journal-appli.txt
+echo "----- media_session -----"; adb shell dumpsys media_session | grep -A3 -i "$PKG" | head -30
+echo "----- journal de l'appli -----"; grep -E "RadioService|MediaPlayer|NuPlayer|GenericSource|HTTP|Capacitor|AudioTrack|$PKG" $OUT/logcat.txt | grep -v "^--" | tail -120
 echo; echo "Résultat : $ok réussis, $ko échecs" | tee -a $OUT/rapport.txt
 [ $ko = 0 ]

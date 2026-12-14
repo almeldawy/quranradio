@@ -5,6 +5,7 @@ name: Construire et tester l'APK
 # https://github.com/almeldawy/quranradio/releases/latest/download/Radio-Coran.apk
 on:
   push:
+    branches-ignore: [resultats-test]
     paths-ignore: ['README.md', 'original/**']
   workflow_dispatch:
 
@@ -123,6 +124,15 @@ jobs:
         with:
           name: Resultats-test
           path: resultats-test/
+
+      - name: Enregistrer captures et rapport dans la branche « resultats-test »
+        if: always()
+        run: |
+          cd resultats-test
+          git init -q -b resultats-test
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -qm "Test de l'APK du $(date -u '+%d/%m/%Y %H:%M') — ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultats-test
 
   publier:
     needs: [construire, tester]
