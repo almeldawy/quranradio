@@ -72,6 +72,6 @@ grep -E "FATAL EXCEPTION|AndroidRuntime: .*$PKG" $OUT/logcat.txt > $OUT/plantage
 [ ! -s $OUT/plantages.txt ]; res "Aucun plantage dans le journal Android" $?
 grep -E "RadioService|Capacitor/Console|chromium" $OUT/logcat.txt | tail -80 > $OUT/journal-appli.txt
 echo "----- media_session -----"; adb shell dumpsys media_session | grep -A3 -i "$PKG" | head -30
-echo "----- journal de l'appli -----"; grep -E "RadioService|MediaPlayer|NuPlayer|GenericSource|HTTP|Capacitor|AudioTrack|$PKG" $OUT/logcat.txt | grep -v "^--" | tail -120
+echo "----- journal de l'appli -----"; grep -E "RadioService|MediaFocusControl|NuPlayer|GenericSource|Capacitor/Console|AudioTrack|FATAL|AndroidRuntime|at fr\.|at android\.media" $OUT/logcat.txt | tail -150
 echo; echo "Résultat : $ok réussis, $ko échecs" | tee -a $OUT/rapport.txt
 [ $ko = 0 ]

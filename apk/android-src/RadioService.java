@@ -74,7 +74,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     // Casque débranché / Bluetooth coupé : on arrête (évite que le son sorte soudain du haut-parleur)
     private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) stopAll();
+            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) { Log.i(TAG, "Casque débranché : arrêt"); stopAll(); }
         }
     };
 
@@ -99,9 +99,9 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
 
         session = new MediaSession(this, "RadioCoran");
         session.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { startPlayback(); }
-            @Override public void onPause() { stopAll(); }
-            @Override public void onStop() { stopAll(); }
+            @Override public void onPlay() { Log.i(TAG, "Commande système : lecture"); startPlayback(); }
+            @Override public void onPause() { Log.i(TAG, "Commande système : pause"); stopAll(); }
+            @Override public void onStop() { Log.i(TAG, "Commande système : arrêt"); stopAll(); }
         });
         MediaMetadata.Builder md = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, "Radio du Saint Coran")
@@ -116,6 +116,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
+        Log.i(TAG, "onStartCommand " + action);
         if (ACTION_STOP.equals(action)) {
             // Toujours passer au premier plan avant de s'arrêter (exigence d'Android si démarré par startForegroundService)
             goForeground("Arrêt…");
@@ -206,6 +207,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     }
 
     void stopAll() {
+        Log.i(TAG, "stopAll (état " + currentState + ")", new Throwable("origine"));
         handler.removeCallbacksAndMessages(null);
         releasePlayer();
         abandonFocus();
@@ -265,6 +267,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
 
     @Override
     public void onAudioFocusChange(int change) {
+        Log.i(TAG, "Focus audio : " + change);
         switch (change) {
             case AudioManager.AUDIOFOCUS_LOSS:            // une autre application lit du son
                 stopAll();
@@ -307,6 +310,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     // ------------------------------------------------------------------ état et notification
 
     private void setState(String state, String message) {
+        Log.i(TAG, "État : " + state + (message != null ? " (" + message + ")" : ""));
         currentState = state;
         int ps = "playing".equals(state) ? PlaybackState.STATE_PLAYING
                 : ("connecting".equals(state) || "reconnecting".equals(state)) ? PlaybackState.STATE_BUFFERING

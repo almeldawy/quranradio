@@ -47,6 +47,7 @@ public class RadioPlugin extends Plugin {
     public class Api {
         @JavascriptInterface
         public void play(String url) {
+            android.util.Log.i("RadioService", "Page : lecture demandée");
             askNotificationPermissionOnce();
             Context ctx = getContext();
             Intent i = new Intent(ctx, RadioService.class).setAction(RadioService.ACTION_PLAY).putExtra("url", url);
@@ -61,6 +62,7 @@ public class RadioPlugin extends Plugin {
 
         @JavascriptInterface
         public void stop() {
+            android.util.Log.i("RadioService", "Page : arrêt demandé");
             main.post(() -> {
                 RadioService s = RadioService.instance;
                 if (s != null) s.stopAll();
