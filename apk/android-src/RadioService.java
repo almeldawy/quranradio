@@ -17,21 +17,25 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
-import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.PowerManager;
 import android.util.Log;
 import androidx.core.content.ContextCompat;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import java.io.InputStream;
 
 /**
- * Lecteur de la radio en direct.
+ * Lecteur de la radio en direct (ExoPlayer / Media3, fiable avec les flux de type Icecast).
  * Service « au premier plan » : le son continue écran éteint ou application fermée,
  * avec une notification (bouton Arrêter) et les commandes de l'écran de verrouillage / du casque.
  */
@@ -54,11 +58,10 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     static volatile RadioService instance;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private MediaPlayer player;
+    private ExoPlayer player;
     private MediaSession session;
     private AudioManager audioManager;
     private AudioFocusRequest focusRequest;
-    private WifiManager.WifiLock wifiLock;
     private boolean noisyRegistered = false;
     private boolean ducked = false;
     private boolean pausedForCall = false;
@@ -147,7 +150,6 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
                     new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED);
             noisyRegistered = true;
         }
-        acquireWifi();
         connect();
     }
 
@@ -155,37 +157,45 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         releasePlayer();
         setState(retries > 0 ? "reconnecting" : "connecting", retries > 0 ? "Lien perdu, reconnexion..." : null);
         try {
-            MediaPlayer mp = new MediaPlayer();
-            player = mp;
-            mp.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build());
-            mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-            mp.setDataSource(url + (url.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis());
-            mp.setOnPreparedListener(p -> {
-                if (p != player) return;
-                handler.removeCallbacks(prepareTimeout);
-                applyVolume();
-                p.start();
-                retries = 0;
-                setState("playing", null);
+            DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                    .setUserAgent("RadioCoran-Android/1.0")
+                    .setAllowCrossProtocolRedirects(true)
+                    .setConnectTimeoutMs(15000)
+                    .setReadTimeoutMs(20000);
+            final ExoPlayer p = new ExoPlayer.Builder(this)
+                    .setMediaSourceFactory(new DefaultMediaSourceFactory(http))
+                    .setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
+                            .setUsage(C.USAGE_MEDIA)
+                            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                            .build(), false)           // le focus audio est géré plus bas
+                    .setWakeMode(C.WAKE_MODE_NETWORK)   // garde le processeur et le Wi-Fi éveillés
+                    .setHandleAudioBecomingNoisy(false) // géré par noisyReceiver
+                    .build();
+            player = p;
+            p.addListener(new Player.Listener() {
+                @Override public void onPlaybackStateChanged(int st) {
+                    if (p != player) return;
+                    if (st == Player.STATE_READY) {
+                        handler.removeCallbacks(prepareTimeout);
+                        retries = 0;
+                        setState("playing", null);
+                    } else if (st == Player.STATE_BUFFERING) {
+                        if (!"reconnecting".equals(currentState)) setState("connecting", null);
+                    } else if (st == Player.STATE_ENDED) {
+                        // Un direct ne doit jamais se terminer : si le flux s'arrête, on se reconnecte
+                        scheduleRetry();
+                    }
+                }
+                @Override public void onPlayerError(PlaybackException e) {
+                    Log.w(TAG, "Erreur du lecteur : " + e.getErrorCodeName() + " — " + e.getMessage());
+                    if (p == player) scheduleRetry();
+                }
             });
-            mp.setOnErrorListener((p, what, extra) -> {
-                Log.w(TAG, "Erreur du lecteur " + what + "/" + extra);
-                if (p == player) scheduleRetry();
-                return true;
-            });
-            // Un direct ne doit jamais se terminer : si le flux s'arrête, on se reconnecte
-            mp.setOnCompletionListener(p -> { if (p == player) scheduleRetry(); });
-            mp.setOnInfoListener((p, what, extra) -> {
-                if (p != player) return false;
-                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) setState("connecting", null);
-                else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) setState("playing", null);
-                return false;
-            });
-            mp.prepareAsync();
-            handler.postDelayed(prepareTimeout, 20000);
+            applyVolume();
+            p.setMediaItem(MediaItem.fromUri(url));
+            p.setPlayWhenReady(true);
+            p.prepare();
+            handler.postDelayed(prepareTimeout, 25000);
         } catch (Exception e) {
             Log.w(TAG, "Impossible d'ouvrir le flux", e);
             scheduleRetry();
@@ -215,7 +225,6 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
             try { unregisterReceiver(noisyReceiver); } catch (Exception ignored) {}
             noisyRegistered = false;
         }
-        releaseWifi();
         if (!"error".equals(currentState)) setState("stopped", null);
         else currentState = "stopped";
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
@@ -230,14 +239,14 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     private void applyVolume() {
         if (player == null) return;
         float v = ducked ? volume * 0.3f : volume;
-        try { player.setVolume(v, v); } catch (Exception ignored) {}
+        try { player.setVolume(v); } catch (Exception ignored) {}
     }
 
     private void releasePlayer() {
-        MediaPlayer p = player;
+        ExoPlayer p = player;
         player = null;
         if (p != null) {
-            try { p.reset(); } catch (Exception ignored) {}
+            try { p.stop(); } catch (Exception ignored) {}
             try { p.release(); } catch (Exception ignored) {}
         }
     }
@@ -288,23 +297,6 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
                 if (pausedForCall) { pausedForCall = false; retries = 0; connect(); } // reprise du direct après l'appel
                 break;
         }
-    }
-
-    // ------------------------------------------------------------------ Wi-Fi
-
-    private void acquireWifi() {
-        try {
-            if (wifiLock == null) {
-                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-                wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "RadioCoran");
-                wifiLock.setReferenceCounted(false);
-            }
-            wifiLock.acquire();
-        } catch (Exception ignored) {}
-    }
-
-    private void releaseWifi() {
-        try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) {}
     }
 
     // ------------------------------------------------------------------ état et notification
@@ -374,7 +366,6 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         handler.removeCallbacksAndMessages(null);
         releasePlayer();
         abandonFocus();
-        releaseWifi();
         if (noisyRegistered) { try { unregisterReceiver(noisyReceiver); } catch (Exception ignored) {} noisyRegistered = false; }
         if (session != null) { session.setActive(false); session.release(); session = null; }
         if (!"stopped".equals(currentState)) { currentState = "stopped"; Listener l = listener; if (l != null) try { l.onState("stopped", null); } catch (Exception ignored) {} }
