@@ -1,0 +1,11 @@
+{
+  "name": "radio-coran-apk",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Application Android de la Radio du Saint Coran, construite à partir du site",
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/cli": "7.6.11",
+    "@capacitor/core": "7.6.11"
+  }
+}

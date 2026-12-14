@@ -1,0 +1,74 @@
+#!/bin/bash
+# Test automatique de l'APK sur un émulateur Android (lancé par GitHub Actions).
+# Vérifie : ouverture, lecture du direct, lecture en arrière-plan et écran éteint, notification, arrêt.
+set -u
+PKG=fr.almeldawy.quranradio
+APK=${1:-Radio-Coran.apk}
+OUT=resultats-test
+mkdir -p $OUT
+ok=0; ko=0
+res() { if [ "$2" = 0 ]; then echo "OK    $1"; ok=$((ok+1)); else echo "ÉCHEC $1"; ko=$((ko+1)); fi; echo "$1 : $([ "$2" = 0 ] && echo OK || echo ÉCHEC)" >> $OUT/rapport.txt; }
+shot() { adb exec-out screencap -p > $OUT/$1.png; }
+playing() { adb shell dumpsys media_session | grep -q "state=PlaybackState {state=3\|state=PLAYING"; }
+service_up() { adb shell dumpsys activity services $PKG | grep -q "RadioService"; }
+ui() { python3 apk/cdp.py "$1"; }
+
+adb logcat -c
+adb install -r "$APK"; res "Installation de l'APK" $?
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 12
+shot 1-ouverture
+PID=$(adb shell pidof $PKG | tr -d '\r'); [ -n "$PID" ]; res "L'application démarre" $?
+adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null
+ui "typeof window.AndroidRadio" | tee $OUT/bridge.txt | grep -q object; res "Le lecteur Android est relié à la page" $?
+ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Bouton Lecture affiché" $?
+
+python3 apk/tap.py | tee -a $OUT/appuis.txt
+for i in $(seq 1 25); do playing && break; sleep 2; done
+playing; res "Lecture du direct (son en cours)" $?
+sleep 5; shot 2-lecture
+ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M6 5h4v1"; res "Bouton Pause affiché pendant la lecture" $?
+adb shell dumpsys audio | grep -iE "AudioPlaybackConfiguration.*(started|state:started)" | head -3 > $OUT/audio.txt
+grep -qi started $OUT/audio.txt; res "Android confirme une sortie audio active" $?
+
+# Notification
+adb shell cmd statusbar expand-notifications; sleep 3; shot 3-notification
+adb shell dumpsys notification --noredact | grep -A3 "pkg=$PKG" | head -20 > $OUT/notification.txt
+grep -q "pkg=$PKG" $OUT/notification.txt; res "Notification de lecture présente" $?
+adb shell cmd statusbar collapse; sleep 1
+
+# Arrière-plan
+adb shell input keyevent KEYCODE_HOME; sleep 30
+playing && service_up; res "Lecture continue en arrière-plan (30 s)" $?
+# Écran éteint
+adb shell input keyevent KEYCODE_SLEEP; sleep 45
+playing; res "Lecture continue écran éteint (45 s)" $?
+adb shell input keyevent KEYCODE_WAKEUP; sleep 2; adb shell wm dismiss-keyguard; sleep 2
+shot 4-ecran-verrouillage
+
+# Retour dans l'appli : l'affichage doit indiquer la lecture en cours
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
+PID=$(adb shell pidof $PKG | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null
+ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M6 5h4v1"; res "Réouverture : l'appli affiche la lecture en cours" $?
+shot 5-reouverture
+
+# Arrêt depuis l'appli
+python3 apk/tap.py | tee -a $OUT/appuis.txt; sleep 4
+! playing; res "Arrêt : le son s'arrête" $?
+! service_up; res "Arrêt : le service et la notification disparaissent" $?
+ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Arrêt : bouton Lecture réaffiché" $?
+shot 6-arret
+
+# Arrêt depuis la notification
+python3 apk/tap.py | tee -a $OUT/appuis.txt
+for i in $(seq 1 25); do playing && break; sleep 2; done
+adb shell am startservice -n $PKG/.RadioService -a fr.almeldawy.quranradio.STOP >/dev/null 2>&1 || adb shell am start-foreground-service -n $PKG/.RadioService -a fr.almeldawy.quranradio.STOP >/dev/null
+sleep 3
+! playing && ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Bouton « Arrêter » de la notification" $?
+
+adb logcat -d > $OUT/logcat.txt
+grep -E "FATAL EXCEPTION|AndroidRuntime: .*$PKG" $OUT/logcat.txt > $OUT/plantages.txt
+[ ! -s $OUT/plantages.txt ]; res "Aucun plantage dans le journal Android" $?
+grep -E "RadioService|Capacitor/Console|chromium" $OUT/logcat.txt | tail -80 > $OUT/journal-appli.txt
+echo; echo "Résultat : $ok réussis, $ko échecs" | tee -a $OUT/rapport.txt
+[ $ko = 0 ]

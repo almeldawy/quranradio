@@ -10,8 +10,8 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="3dK88qLo_400x400.jpg">
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Polices locales (plus de dépendance à Google Fonts ni à Font Awesome) -->
+    <link rel="stylesheet" href="fonts/fonts.css">
 
     <style>
         :root {
@@ -93,6 +93,14 @@
         .play-btn.playing-ui #playIcon {
             margin-left: 0; 
         }
+        /* Icônes SVG intégrées (remplacent Font Awesome) */
+        .ico { width: 1em; height: 1em; display: inline-block; fill: currentColor; flex: none; }
+        .play-btn .ico { width: 34px; height: 34px; }
+        .theme-toggle .ico { width: 20px; height: 20px; }
+        .volume-container .ico { width: 18px; height: 18px; color: var(--text-dim); }
+        /* Connexion en cours : l'icône tourne doucement */
+        .play-btn.loading #playIcon { animation: spin 1s linear infinite; margin-left: 0; }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
         .volume-container { display: flex; align-items: center; gap: 15px; background: rgba(0,0,0,0.1); padding: 12px 20px; border-radius: 100px; margin-top: 25px; }
         input[type="range"] { flex: 1; accent-color: var(--primary); }
@@ -101,11 +109,12 @@
         .footer-text { margin-top: 25px; font-size: 0.7rem; color: var(--text-dim); opacity: 0.6; }
         
         /* Bulle de notification d'erreur */
-        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #ef4444; color: white; padding: 10px 20px; border-radius: 10px; display: none; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #ef4444; color: white; padding: 10px 20px; border-radius: 10px; display: none; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.3); max-width: calc(100% - 30px); text-align: center; }
+        .toast.info { background: #334155; }
     </style>
 </head>
 <body>
-    <button class="theme-toggle" id="themeToggle" aria-label="Changer de thème"><i class="fas fa-moon" id="themeIcon"></i></button>
+    <button class="theme-toggle" id="themeToggle" aria-label="Changer de thème"><svg class="ico" id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
 
     <div class="main-card">
         <!-- Visualiseur -->
@@ -121,13 +130,13 @@
         <p class="subtitle">Radio Coran - KSA</p>
 
         <!-- Bouton Play/Stop -->
-        <button class="play-btn" id="masterPlayBtn" aria-label="Lecture / Arrêt"><i class="fas fa-play" id="playIcon"></i></button>
+        <button class="play-btn" id="masterPlayBtn" aria-label="Lecture / Arrêt"><svg class="ico" id="playIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
 
         <!-- Volume -->
         <div class="volume-container">
-            <i class="fas fa-volume-down" style="color: var(--text-dim)"></i>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12z"/></svg>
             <input type="range" id="volumeCtrl" aria-label="Volume" min="0" max="1" step="0.01" value="0.7">
-            <i class="fas fa-volume-up" style="color: var(--text-dim)"></i>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
         </div>
 
         <!-- Citation Coranique -->
@@ -142,8 +151,9 @@
     <audio id="audioEngine" preload="none"></audio>
 
     <script>
-        // --- SERVICE WORKER ---
-        if ('serviceWorker' in navigator) {
+        // --- SERVICE WORKER (site web uniquement : inutile dans l'application Android) ---
+        const NATIVE = window.AndroidRadio || null; // présent uniquement dans l'APK
+        if ('serviceWorker' in navigator && !NATIVE && location.protocol === 'https:') {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('service-worker.js').catch(err => console.log('Erreur SW', err));
             });
@@ -156,104 +166,204 @@
         const themeToggle = document.getElementById('themeToggle');
         const themeIcon = document.getElementById('themeIcon');
         const errorToast = document.getElementById('errorToast');
-        
+        const volumeCtrl = document.getElementById('volumeCtrl');
+
         const streamUrl = "https://stream.radiojar.com/4wqre23fytzuv";
-        
+
+        // Icônes SVG intégrées (fonctionnent sans connexion)
+        const ICONS = {
+            play:  'M8 5v14l11-7z',
+            pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
+            load:  'M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z',
+            moon:  'M12.3 22A10 10 0 0 1 9.4 2.4a1 1 0 0 1 1.2 1.3 8 8 0 0 0 9.7 9.7 1 1 0 0 1 1.3 1.2A10 10 0 0 1 12.3 22z',
+            sun:   'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.2 2.8l2.1 2.1-1.4 1.4-2.1-2.1zM17.7 18.1l2.1 2.1-1.4 1.4-2.1-2.1zM2.8 19.8l2.1-2.1 1.4 1.4-2.1 2.1zM18.1 4.9l2.1-2.1 1.4 1.4-2.1 2.1z'
+        };
+        function setIcon(el, name) { el.innerHTML = '<path d="' + ICONS[name] + '"/>'; }
+
         // États du lecteur
-        let isReconnecting = false; 
-        let userWantsToPlay = false; // [AJOUT] Suit la volonté réelle de l'utilisateur
+        let isReconnecting = false;
+        let userWantsToPlay = false; // Suit la volonté réelle de l'utilisateur
+        let retries = 0;             // Tentatives de reconnexion successives
+        const MAX_RETRIES = 5;
+        let retryTimer = null;
+        let lastSwitch = 0;          // Moment du dernier changement de source (pour ignorer les « pause » internes)
 
         // Thème
-        if (localStorage.getItem('theme') === 'light') enableLightMode();
+        if (localStorage.getItem('theme') === 'light') enableLightMode(); else setIcon(themeIcon, 'moon');
         themeToggle.addEventListener('click', () => document.body.classList.contains('light-mode') ? disableLightMode() : enableLightMode());
-        function enableLightMode() { document.body.classList.add('light-mode'); themeIcon.className = 'fas fa-sun'; localStorage.setItem('theme', 'light'); }
-        function disableLightMode() { document.body.classList.remove('light-mode'); themeIcon.className = 'fas fa-moon'; localStorage.setItem('theme', 'dark'); }
+        function enableLightMode() { document.body.classList.add('light-mode'); setIcon(themeIcon, 'sun'); localStorage.setItem('theme', 'light'); }
+        function disableLightMode() { document.body.classList.remove('light-mode'); setIcon(themeIcon, 'moon'); localStorage.setItem('theme', 'dark'); }
 
-        function showError(message) {
+        let toastTimer = null;
+        function showError(message, info) {
             errorToast.innerText = message;
+            errorToast.classList.toggle('info', !!info);
             errorToast.style.display = 'block';
-            setTimeout(() => { errorToast.style.display = 'none'; }, 3000);
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { errorToast.style.display = 'none'; }, 3500);
         }
+
+        // Interface : 'playing' | 'loading' | 'stopped'
+        function setUI(state) {
+            const playing = state === 'playing', loading = state === 'loading';
+            setIcon(playIcon, playing ? 'pause' : loading ? 'load' : 'play');
+            visualizer.classList.toggle('playing', playing);
+            playBtn.classList.toggle('playing-ui', playing || loading);
+            playBtn.classList.toggle('loading', loading);
+            playBtn.setAttribute('aria-busy', loading ? 'true' : 'false');
+            if ('mediaSession' in navigator && !NATIVE) {
+                try { navigator.mediaSession.playbackState = (playing || loading) ? 'playing' : 'paused'; } catch (e) {}
+            }
+        }
+        function updateUI(isPlaying) { setUI(isPlaying ? 'playing' : 'stopped'); }
+
+        // Volume (mémorisé)
+        const savedVol = parseFloat(localStorage.getItem('radio-volume'));
+        if (!isNaN(savedVol) && savedVol >= 0 && savedVol <= 1) volumeCtrl.value = savedVol;
+
+        /* ================= APPLICATION ANDROID : lecteur natif =================
+           Dans l'APK, le son est joué par un service Android : la radio continue
+           écran éteint ou application en arrière-plan, avec une notification. */
+        if (NATIVE) {
+            window.__radioNative = function (state, message) {
+                if (state === 'playing') { userWantsToPlay = true; setUI('playing'); }
+                else if (state === 'connecting' || state === 'reconnecting') {
+                    userWantsToPlay = true; setUI('loading');
+                    if (state === 'reconnecting') showError(message || 'Lien perdu, reconnexion...');
+                }
+                else if (state === 'error') { userWantsToPlay = false; setUI('stopped'); showError(message || 'Connexion au direct impossible.'); }
+                else { userWantsToPlay = false; setUI('stopped'); }
+            };
+            try { NATIVE.setVolume(parseFloat(volumeCtrl.value)); } catch (e) {}
+            // Si la radio jouait déjà (application rouverte), on resynchronise l'affichage
+            try { window.__radioNative(NATIVE.getState() || 'stopped'); } catch (e) { setUI('stopped'); }
+            playBtn.addEventListener('click', () => {
+                if (userWantsToPlay) { userWantsToPlay = false; setUI('stopped'); NATIVE.stop(); }
+                else {
+                    if (navigator.onLine === false) { showError('Pas de connexion Internet.'); return; }
+                    userWantsToPlay = true; setUI('loading'); NATIVE.play(streamUrl);
+                }
+            });
+            volumeCtrl.addEventListener('input', (e) => {
+                NATIVE.setVolume(parseFloat(e.target.value));
+                localStorage.setItem('radio-volume', e.target.value);
+            });
+        } else {
+        /* ================= SITE WEB : lecteur HTML5 ================= */
+        setUI('stopped');
 
         // Fonction de démarrage
         function startStream() {
-            // [MODIF] On vérifie si l'utilisateur veut toujours jouer avant de lancer
             if (!userWantsToPlay) return;
-
-            const antiCacheUrl = streamUrl + "?t=" + new Date().getTime();
-            audio.src = antiCacheUrl;
+            if (navigator.onLine === false) {
+                // Hors connexion : on attend le retour du réseau (événement 'online')
+                setUI('loading');
+                showError('Pas de connexion Internet. Reprise automatique dès son retour.');
+                isReconnecting = false;
+                return;
+            }
+            setUI('loading');
+            lastSwitch = Date.now();
+            audio.src = streamUrl + "?t=" + Date.now(); // anti-cache
             audio.load();
-            
+
             audio.play().then(() => {
-                updateUI(true);
                 isReconnecting = false;
             }).catch((err) => {
                 console.log("Erreur : ", err);
-                isReconnecting = false; // Permet une nouvelle tentative plus tard
-                if (userWantsToPlay) { // [MODIF] N'affiche l'erreur que si on essayait vraiment de lire
-                    userWantsToPlay = false;
-                    showError("Connexion au direct impossible.");
-                    updateUI(false);
+                isReconnecting = false;
+                if (!userWantsToPlay || (err && err.name === 'AbortError')) return;
+                if (err && err.name === 'NotAllowedError') { // lecture bloquée par le navigateur
+                    userWantsToPlay = false; setUI('stopped');
+                    showError("Appuyez de nouveau sur Lecture.");
+                } else {
+                    scheduleReconnect();
                 }
             });
         }
 
+        function stopStream() {
+            clearTimeout(retryTimer);
+            lastSwitch = Date.now();
+            audio.pause();
+            audio.removeAttribute('src'); // On vide le flux pour couper le téléchargement
+            audio.load();
+        }
+
+        // Reconnexion progressive (2 s, 4 s, 6 s…), puis abandon après MAX_RETRIES essais
+        function scheduleReconnect() {
+            if (!userWantsToPlay || isReconnecting) return;
+            if (retries >= MAX_RETRIES) {
+                userWantsToPlay = false; retries = 0;
+                stopStream(); setUI('stopped');
+                showError("Connexion au direct impossible.");
+                return;
+            }
+            isReconnecting = true;
+            retries++;
+            setUI('loading');
+            showError("Lien perdu, reconnexion...");
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => {
+                isReconnecting = false;
+                if (userWantsToPlay) startStream();
+            }, 2000 * retries);
+        }
+
         // Clic sur le bouton principal
         playBtn.addEventListener('click', () => {
-            if (audio.paused) {
-                userWantsToPlay = true; // [AJOUT] L'utilisateur a dit "Play"
+            if (!userWantsToPlay) {
+                userWantsToPlay = true; retries = 0;
                 startStream();
             } else {
-                userWantsToPlay = false; // [AJOUT] L'utilisateur a dit "Stop"
-                isReconnecting = false;   // [AJOUT] On annule toute reconnexion en cours
-                audio.pause();
-                audio.removeAttribute('src'); // On vide le flux pour couper le téléchargement
-                audio.load();
-                updateUI(false);
+                userWantsToPlay = false;   // L'utilisateur a dit "Stop"
+                isReconnecting = false;    // On annule toute reconnexion en cours
+                retries = 0;
+                stopStream();
+                setUI('stopped');
             }
         });
 
         // États Audio
-        audio.addEventListener('waiting', () => { visualizer.classList.remove('playing'); });
-        audio.addEventListener('playing', () => { updateUI(true); });
-
-        // GESTION DES ERREURS ET RECONNEXION
+        audio.addEventListener('waiting', () => { if (userWantsToPlay) setUI('loading'); });
+        audio.addEventListener('playing', () => { retries = 0; if (userWantsToPlay) setUI('playing'); });
+        // Un direct ne devrait jamais « finir » : si le flux se termine, on se reconnecte
+        audio.addEventListener('ended', () => { if (userWantsToPlay) scheduleReconnect(); });
         audio.addEventListener('error', () => {
-            // [MODIF] Condition cruciale : on ne reconnecte QUE SI l'utilisateur n'a pas appuyé sur STOP
-            if (!isReconnecting && userWantsToPlay) {
-                isReconnecting = true;
-                showError("Lien perdu, reconnexion...");
-                
-                setTimeout(() => {
-                    // [MODIF] On revérifie une dernière fois si l'utilisateur n'a pas stoppé entre temps
-                    if (userWantsToPlay) {
-                        startStream();
-                    } else {
-                        isReconnecting = false;
-                    }
-                }, 2000);
+            // On ne reconnecte QUE SI l'utilisateur n'a pas appuyé sur STOP
+            if (userWantsToPlay && audio.getAttribute('src')) scheduleReconnect();
+        });
+        // Pause imposée par le système (appel, autre appli…) : l'affichage suit
+        audio.addEventListener('pause', () => {
+            if (userWantsToPlay && !isReconnecting && Date.now() - lastSwitch > 1500 &&
+                audio.getAttribute('src') && !audio.ended && !audio.error) {
+                userWantsToPlay = false; stopStream(); setUI('stopped');
             }
         });
 
-        function updateUI(isPlaying) {
-            playIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
-            visualizer.classList.toggle('playing', isPlaying);
-            playBtn.classList.toggle('playing-ui', isPlaying);
-        }
+        // Retour du réseau : on relance si l'utilisateur écoutait
+        window.addEventListener('online', () => {
+            if (userWantsToPlay && audio.paused) { retries = 0; isReconnecting = false; startStream(); }
+        });
 
-        const volumeCtrl = document.getElementById('volumeCtrl');
-        audio.volume = volumeCtrl.value; // Aligne le volume réel sur la position du curseur (0,7)
-        volumeCtrl.addEventListener('input', (e) => { audio.volume = e.target.value; });
+        audio.volume = volumeCtrl.value; // Aligne le volume réel sur la position du curseur
+        volumeCtrl.addEventListener('input', (e) => {
+            audio.volume = e.target.value;
+            localStorage.setItem('radio-volume', e.target.value);
+        });
 
-        // Commandes sur l'écran de verrouillage / notification (Android, iOS)
+        // Commandes sur l'écran de verrouillage / notification (navigateur)
         if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: 'Radio du Saint Coran',
                 artist: 'Arabie Saoudite – Direct',
                 artwork: [{ src: 'favicon.png', sizes: '512x512', type: 'image/png' }]
             });
-            navigator.mediaSession.setActionHandler('play', () => { if (audio.paused) playBtn.click(); });
-            navigator.mediaSession.setActionHandler('pause', () => { if (!audio.paused) playBtn.click(); });
+            const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+            on('play', () => { if (!userWantsToPlay) playBtn.click(); });
+            on('pause', () => { if (userWantsToPlay) playBtn.click(); });
+            on('stop', () => { if (userWantsToPlay) playBtn.click(); });
+        }
         }
     </script>
 </body>
