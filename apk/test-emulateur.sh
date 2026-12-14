@@ -63,9 +63,10 @@ shot 6-arret
 python3 apk/tap.py | tee -a $OUT/appuis.txt
 for i in $(seq 1 25); do playing && break; sleep 2; done
 adb shell cmd statusbar expand-notifications; sleep 3; shot 7-notification-avant-arret
-python3 apk/tap.py "Arrêter" | tee -a $OUT/appuis.txt || python3 apk/tap.py "ARRÊTER" | tee -a $OUT/appuis.txt
-sleep 3; adb shell cmd statusbar collapse; sleep 1
-! playing && ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Bouton « Arrêter » de la notification" $?
+# Android 13+ : le lecteur multimédia de la barre de notifications affiche un bouton Pause (= arrêt du direct)
+python3 apk/tap.py "Pause" | tee -a $OUT/appuis.txt || python3 apk/tap.py "Arrêter" | tee -a $OUT/appuis.txt
+sleep 3; shot 8-notification-apres-arret; adb shell cmd statusbar collapse; sleep 1
+! playing && ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Arrêt depuis le lecteur de la barre de notifications" $?
 
 adb logcat -d > $OUT/logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime: .*$PKG" $OUT/logcat.txt > $OUT/plantages.txt

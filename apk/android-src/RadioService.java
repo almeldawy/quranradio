@@ -217,7 +217,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     }
 
     void stopAll() {
-        Log.i(TAG, "stopAll (état " + currentState + ")", new Throwable("origine"));
+        Log.i(TAG, "Arrêt (état " + currentState + ")");
         handler.removeCallbacksAndMessages(null);
         releasePlayer();
         abandonFocus();
