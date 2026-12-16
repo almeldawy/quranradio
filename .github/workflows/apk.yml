@@ -65,18 +65,19 @@ jobs:
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName\|minSdk\|targetSdk" android/app/build.gradle android/variables.gradle
 
-      - name: Clé de signature fixe (mise à jour de l'appli sans la désinstaller)
-        run: |
-          mkdir -p ~/.android
-          cp debug.keystore ~/.android/debug.keystore
-
       - name: Compiler l'APK
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../Radio-Coran.apk
+          # Signature explicite avec la clé fixe du dépôt (apk/debug.keystore) :
+          # les mises à jour s'installent ainsi par-dessus l'ancienne version.
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/debug/app-debug.apk ../aligne.apk
+          "$BT/apksigner" sign --ks ../debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out ../Radio-Coran.apk ../aligne.apk
+          rm -f ../aligne.apk ../Radio-Coran.apk.idsig
+          "$BT/apksigner" verify --print-certs ../Radio-Coran.apk | grep -i 'SHA-256' | tee /dev/stderr | grep -q 50d5842814fb628fb19e61784e8543551f7e6701fb0b830a0c1885b647366b25
 
       - name: Vérifier le contenu de l'APK
         run: |
