@@ -1,0 +1,17 @@
+Installation de l'APK : OK
+L'application démarre : OK
+Le lecteur Android est relié à la page : OK
+Bouton Lecture affiché : OK
+Lecture du direct (son en cours) : OK
+Bouton Pause affiché pendant la lecture : OK
+Android confirme une sortie audio active : OK
+Notification de lecture présente : OK
+Lecture continue en arrière-plan (30 s) : OK
+Lecture continue écran éteint (45 s) : OK
+Réouverture : l'appli affiche la lecture en cours : OK
+Arrêt : le son s'arrête : OK
+Arrêt : le service et la notification disparaissent : OK
+Arrêt : bouton Lecture réaffiché : OK
+Arrêt depuis le lecteur de la barre de notifications : OK
+Aucun plantage dans le journal Android : OK
+Résultat : 16 réussis, 0 échecs
