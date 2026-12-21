@@ -70,7 +70,11 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && break
+            if [ $i = 3 ]; then exit 1; fi
+            echo "Échec (tentative $i), nouvel essai dans 60 s…"; sleep 60
+          done
           # Signature explicite avec la clé fixe du dépôt (apk/debug.keystore) :
           # les mises à jour s'installent ainsi par-dessus l'ancienne version.
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
