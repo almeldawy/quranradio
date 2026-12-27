@@ -437,6 +437,49 @@ body.playing .garland .bulb:nth-child(3n+1){animation-delay:.8s}
 @media (prefers-reduced-motion:reduce){body.playing *{animation:none!important}}
 .brand-name{white-space:nowrap}
 @media (max-width:380px){.brand-name{display:none}}
+
+/* ===== Tout tient dans l'écran, sans défiler (tailles proportionnelles à la hauteur visible) ===== */
+:root{--hb:min(150px,19dvh);--md:clamp(100px,21.5dvh,236px);--pb:clamp(44px,7dvh,64px)}
+html,body{height:100%}
+body{min-height:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+.sky{min-height:0;height:100%!important}
+.sky > svg{height:var(--hb)}
+.palms{height:calc(var(--hb) * .7)!important}
+.topbar .wrap{padding:clamp(8px,1.6dvh,14px) 18px}
+.rv{flex:1;min-height:0;height:auto;justify-content:safe center;padding:clamp(4px,1.2dvh,20px) 18px calc(var(--hb) * .58)}
+.live{padding:clamp(4px,.7dvh,6px) 13px}
+.medal{width:var(--md);height:var(--md);margin:clamp(12px,2.6dvh,34px) auto clamp(8px,1.7dvh,22px)}
+.medal .ring{inset:calc(var(--md) * -.065)}
+.medal .ring2{inset:calc(var(--md) * -.14)}
+.play-btn{width:var(--pb);height:var(--pb);right:calc(var(--pb) * -.66);bottom:calc(var(--pb) * -.2)}
+.play-btn .ico{width:calc(var(--pb) * .46);height:calc(var(--pb) * .46)}
+.rv > *{flex-shrink:0}
+.rv h1{font-size:clamp(1.3rem,min(4.3dvh,7.6vw),2.5rem);white-space:nowrap}
+.rv .sub{max-width:100%}
+.rv .sub{margin-top:clamp(2px,.6dvh,6px);font-size:clamp(.95rem,2.8dvh,1.3rem);line-height:1.4}
+.state{margin-top:clamp(2px,1dvh,10px);font-size:clamp(12px,1.8dvh,14px)}
+.vol{margin-top:clamp(6px,1.8dvh,18px);padding:clamp(4px,.9dvh,10px) 16px}
+.verse{margin-top:clamp(8px,1.9dvh,26px);padding:clamp(8px,1.8dvh,18px) 16px clamp(6px,1.4dvh,14px)}
+.verse .ar{font-size:clamp(1rem,3dvh,1.5rem);line-height:1.75}
+.verse .fr{margin:clamp(2px,.8dvh,8px) 0 clamp(2px,.6dvh,6px);font-size:clamp(.78rem,1.85dvh,.97rem);line-height:1.45}
+.verse small{font-size:clamp(10.5px,1.5dvh,12px)}
+@media (min-width:900px){:root{--md:clamp(100px,22dvh,240px)}.rv h1{font-size:clamp(1.5rem,5dvh,2.6rem)}}
+@media (max-height:700px){.rv{padding-top:clamp(4px,1.5dvh,20px)}}
+/* téléphone couché : le médaillon à gauche, le reste à droite, toujours sans défiler */
+@media (max-height:500px) and (orientation:landscape){
+  :root{--md:clamp(96px,42dvh,200px);--pb:clamp(42px,13dvh,60px);--hb:min(110px,22dvh)}
+  .rv{max-width:860px;display:grid;grid-template-columns:auto 1fr;column-gap:clamp(40px,7vw,80px);align-content:center;justify-items:center;
+    padding:2dvh 24px calc(var(--hb) * .55)}
+  .rv > *{grid-column:2}
+  .rv .medal{grid-column:1;grid-row:1 / span 6;align-self:center;margin:0 calc(var(--pb) * .5) 0 0}
+  .rv h1{font-size:clamp(1.2rem,7dvh,2rem)}
+  .rv .sub{font-size:clamp(.9rem,5dvh,1.2rem)}
+  .state{font-size:clamp(11px,3.4dvh,14px)}
+  .vol{margin-top:clamp(4px,2dvh,12px)}
+  .verse{margin-top:clamp(6px,2.5dvh,16px);max-width:440px}
+  .verse .ar{font-size:clamp(.95rem,5.2dvh,1.35rem)}
+  .verse .fr{font-size:clamp(.72rem,3.3dvh,.9rem)}
+}
     </style>
 </head>
 <body>
