@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>Radio du Saint Coran - Arabie Saoudite</title>
+
+    <!-- Liens externes et Polices -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="3dK88qLo_400x400.jpg">
+    <!-- Polices locales (plus de dépendance à Google Fonts ni à Font Awesome) -->
+    <link rel="stylesheet" href="fonts/fonts.css">
+
+    <style>
+        :root {
+            --primary: #c5a059;
+            --primary-dark: #a38445;
+            --bg-color: #0f172a;
+            --overlay: rgba(15, 23, 42, 0.85);
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --card-shadow: rgba(0, 0, 0, 0.5);
+        }
+
+        body.light-mode {
+            --bg-color: #f1f5f9;
+            --overlay: rgba(255, 255, 255, 0.75);
+            --glass: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(197, 160, 89, 0.3);
+            --text-main: #1e293b;
+            --text-dim: #64748b;
+            --card-shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background 0.3s, color 0.3s; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-color); background-image: url('https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?q=80&w=2070&auto=format&fit=crop'); background-size: cover; background-position: center; background-attachment: fixed; color: var(--text-main); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 15px; position: relative; }
+        body::after { content: ""; position: fixed; inset: 0; background: var(--overlay); z-index: 1; }
+
+        .theme-toggle { position: fixed; top: 20px; right: 20px; z-index: 100; background: var(--glass); border: 1px solid var(--glass-border); color: var(--primary); width: 50px; height: 50px; border-radius: 50%; cursor: pointer; backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; font-size: 1.2rem; transition: transform 0.2s; }
+        .theme-toggle:active { transform: scale(0.9); }
+
+        .main-card { position: relative; z-index: 10; width: 100%; max-width: 420px; background: var(--glass); backdrop-filter: blur(25px); border: 1px solid var(--glass-border); border-radius: 35px; padding: 40px 25px; text-align: center; box-shadow: 0 25px 50px -12px var(--card-shadow); animation: fadeIn 1.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .logo-wrapper { position: relative; width: 150px; height: 150px; margin: 0 auto 25px; }
+        .logo-ring { position: absolute; inset: -8px; border: 2px solid var(--primary); border-radius: 50%; opacity: 0.3; animation: pulse 3s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.3; } 50% { transform: scale(1.1); opacity: 0.1; } }
+        .logo-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 4px solid var(--glass-border); background: #fff; }
+
+        .visualizer { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 35px; margin-bottom: 20px; }
+        .bar { width: 4px; height: 6px; background: var(--primary); border-radius: 3px; }
+        .playing .bar { animation: bounce 1s ease-in-out infinite; }
+        @keyframes bounce { 0%, 100% { height: 6px; } 50% { height: 30px; } }
+        .bar:nth-child(2) { animation-delay: 0.15s; }
+        .bar:nth-child(3) { animation-delay: 0.3s; }
+        .bar:nth-child(4) { animation-delay: 0.45s; }
+        .bar:nth-child(5) { animation-delay: 0.6s; }
+
+        h1 { font-family: 'Amiri', serif; font-size: 2.2rem; color: var(--primary); }
+        .subtitle { font-size: 0.85rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 25px; }
+
+        .play-btn { 
+            width: 85px; 
+            height: 85px; 
+            border-radius: 50%; 
+            background: var(--primary); 
+            border: none; 
+            color: white; 
+            font-size: 2rem; 
+            cursor: pointer; 
+            box-shadow: 0 8px 20px rgba(197, 160, 89, 0.4);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .play-btn:hover {
+            background: var(--primary-dark);
+            transform: scale(1.05);
+        }
+        .play-btn:active {
+            transform: scale(0.95) translateY(4px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        #playIcon {
+            margin-left: 5px; 
+            transition: margin 0.2s;
+        }
+        .play-btn.playing-ui #playIcon {
+            margin-left: 0; 
+        }
+        /* Icônes SVG intégrées (remplacent Font Awesome) */
+        .ico { width: 1em; height: 1em; display: inline-block; fill: currentColor; flex: none; }
+        .play-btn .ico { width: 34px; height: 34px; }
+        .theme-toggle .ico { width: 20px; height: 20px; }
+        .volume-container .ico { width: 18px; height: 18px; color: var(--text-dim); }
+        /* Connexion en cours : l'icône tourne doucement */
+        .play-btn.loading #playIcon { animation: spin 1s linear infinite; margin-left: 0; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .volume-container { display: flex; align-items: center; gap: 15px; background: rgba(0,0,0,0.1); padding: 12px 20px; border-radius: 100px; margin-top: 25px; }
+        input[type="range"] { flex: 1; accent-color: var(--primary); }
+        .quran-quote { margin-top: 30px; font-family: 'Amiri', serif; font-size: 1.1rem; color: var(--primary); }
+        .quran-quote span { display: block; margin-top: 10px; font-size: 0.8rem; font-family: 'Inter'; color: var(--text-dim); }
+        .footer-text { margin-top: 25px; font-size: 0.7rem; color: var(--text-dim); opacity: 0.6; }
+        
+        /* Bulle de notification d'erreur */
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #ef4444; color: white; padding: 10px 20px; border-radius: 10px; display: none; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.3); max-width: calc(100% - 30px); text-align: center; }
+        .toast.info { background: #334155; }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" id="themeToggle" aria-label="Changer de thème"><svg class="ico" id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+
+    <div class="main-card">
+        <!-- Visualiseur -->
+        <div class="visualizer" id="visualizer">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+        <!-- Logo -->
+        <div class="logo-wrapper">
+            <div class="logo-ring"></div>
+            <img src="3dK88qLo_400x400.jpg" alt="Logo de la Radio du Coran" class="logo-img">
+        </div>
+        <h1 dir="rtl">إِذَاعَةُ القُرْآنِ الكَرِيم</h1>
+        <p class="subtitle">Radio Coran - KSA</p>
+
+        <!-- Bouton Play/Stop -->
+        <button class="play-btn" id="masterPlayBtn" aria-label="Lecture / Arrêt"><svg class="ico" id="playIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+
+        <!-- Volume -->
+        <div class="volume-container">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12z"/></svg>
+            <input type="range" id="volumeCtrl" aria-label="Volume" min="0" max="1" step="0.01" value="0.7">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
+        </div>
+
+        <!-- Citation Coranique -->
+        <div class="quran-quote" dir="rtl">
+            "وَإِذَا قُرِئَ الْقُرْآنُ فَاسْتَمِعُوا لَهُ وَأَنصِتُوا لَعَلَّكُمْ تُرْحَمُونَ"
+            <span dir="ltr">"Quand le Coran est récité, écoutez-le attentivement et observez le silence, afin que vous obteniez la miséricorde" (Al-Aʿrâf, 7:204)</span>
+        </div>
+        <p class="footer-text">Direct • Arabie Saoudite</p>
+    </div>
+
+    <div id="errorToast" class="toast">Erreur de flux.</div>
+    <audio id="audioEngine" preload="none"></audio>
+
+    <script>
+        // --- SERVICE WORKER (site web uniquement : inutile dans l'application Android) ---
+        const NATIVE = window.AndroidRadio || null; // présent uniquement dans l'APK
+        if ('serviceWorker' in navigator && !NATIVE && location.protocol === 'https:') {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js').catch(err => console.log('Erreur SW', err));
+            });
+        }
+
+        const audio = document.getElementById('audioEngine');
+        const playBtn = document.getElementById('masterPlayBtn');
+        const playIcon = document.getElementById('playIcon');
+        const visualizer = document.getElementById('visualizer');
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const errorToast = document.getElementById('errorToast');
+        const volumeCtrl = document.getElementById('volumeCtrl');
+
+        const streamUrl = "https://stream.radiojar.com/4wqre23fytzuv";
+
+        // Icônes SVG intégrées (fonctionnent sans connexion)
+        const ICONS = {
+            play:  'M8 5v14l11-7z',
+            pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
+            load:  'M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z',
+            moon:  'M12.3 22A10 10 0 0 1 9.4 2.4a1 1 0 0 1 1.2 1.3 8 8 0 0 0 9.7 9.7 1 1 0 0 1 1.3 1.2A10 10 0 0 1 12.3 22z',
+            sun:   'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.2 2.8l2.1 2.1-1.4 1.4-2.1-2.1zM17.7 18.1l2.1 2.1-1.4 1.4-2.1-2.1zM2.8 19.8l2.1-2.1 1.4 1.4-2.1 2.1zM18.1 4.9l2.1-2.1 1.4 1.4-2.1 2.1z'
+        };
+        function setIcon(el, name) { el.innerHTML = '<path d="' + ICONS[name] + '"/>'; }
+
+        // États du lecteur
+        let isReconnecting = false;
+        let userWantsToPlay = false; // Suit la volonté réelle de l'utilisateur
+        let retries = 0;             // Tentatives de reconnexion successives
+        const MAX_RETRIES = 5;
+        let retryTimer = null;
+        let lastSwitch = 0;          // Moment du dernier changement de source (pour ignorer les « pause » internes)
+
+        // Thème
+        if (localStorage.getItem('theme') === 'light') enableLightMode(); else setIcon(themeIcon, 'moon');
+        themeToggle.addEventListener('click', () => document.body.classList.contains('light-mode') ? disableLightMode() : enableLightMode());
+        function enableLightMode() { document.body.classList.add('light-mode'); setIcon(themeIcon, 'sun'); localStorage.setItem('theme', 'light'); }
+        function disableLightMode() { document.body.classList.remove('light-mode'); setIcon(themeIcon, 'moon'); localStorage.setItem('theme', 'dark'); }
+
+        let toastTimer = null;
+        function showError(message, info) {
+            errorToast.innerText = message;
+            errorToast.classList.toggle('info', !!info);
+            errorToast.style.display = 'block';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { errorToast.style.display = 'none'; }, 3500);
+        }
+
+        // Interface : 'playing' | 'loading' | 'stopped'
+        function setUI(state) {
+            const playing = state === 'playing', loading = state === 'loading';
+            setIcon(playIcon, playing ? 'pause' : loading ? 'load' : 'play');
+            visualizer.classList.toggle('playing', playing);
+            playBtn.classList.toggle('playing-ui', playing || loading);
+            playBtn.classList.toggle('loading', loading);
+            playBtn.setAttribute('aria-busy', loading ? 'true' : 'false');
+            if ('mediaSession' in navigator && !NATIVE) {
+                try { navigator.mediaSession.playbackState = (playing || loading) ? 'playing' : 'paused'; } catch (e) {}
+            }
+        }
+        function updateUI(isPlaying) { setUI(isPlaying ? 'playing' : 'stopped'); }
+
+        // Volume (mémorisé)
+        const savedVol = parseFloat(localStorage.getItem('radio-volume'));
+        if (!isNaN(savedVol) && savedVol >= 0 && savedVol <= 1) volumeCtrl.value = savedVol;
+
+        /* ================= APPLICATION ANDROID : lecteur natif =================
+           Dans l'APK, le son est joué par un service Android : la radio continue
+           écran éteint ou application en arrière-plan, avec une notification. */
+        if (NATIVE) {
+            window.__radioNative = function (state, message) {
+                if (state === 'playing') { userWantsToPlay = true; setUI('playing'); }
+                else if (state === 'connecting' || state === 'reconnecting') {
+                    userWantsToPlay = true; setUI('loading');
+                    if (state === 'reconnecting') showError(message || 'Lien perdu, reconnexion...');
+                }
+                else if (state === 'error') { userWantsToPlay = false; setUI('stopped'); showError(message || 'Connexion au direct impossible.'); }
+                else { userWantsToPlay = false; setUI('stopped'); }
+            };
+            try { NATIVE.setVolume(parseFloat(volumeCtrl.value)); } catch (e) {}
+            // Si la radio jouait déjà (application rouverte), on resynchronise l'affichage
+            try { window.__radioNative(NATIVE.getState() || 'stopped'); } catch (e) { setUI('stopped'); }
+            playBtn.addEventListener('click', () => {
+                if (userWantsToPlay) { userWantsToPlay = false; setUI('stopped'); NATIVE.stop(); }
+                else {
+                    if (navigator.onLine === false) { showError('Pas de connexion Internet.'); return; }
+                    userWantsToPlay = true; setUI('loading'); NATIVE.play(streamUrl);
+                }
+            });
+            volumeCtrl.addEventListener('input', (e) => {
+                NATIVE.setVolume(parseFloat(e.target.value));
+                localStorage.setItem('radio-volume', e.target.value);
+            });
+        } else {
+        /* ================= SITE WEB : lecteur HTML5 ================= */
+        setUI('stopped');
+
+        // Fonction de démarrage
+        function startStream() {
+            if (!userWantsToPlay) return;
+            if (navigator.onLine === false) {
+                // Hors connexion : on attend le retour du réseau (événement 'online')
+                setUI('loading');
+                showError('Pas de connexion Internet. Reprise automatique dès son retour.');
+                isReconnecting = false;
+                return;
+            }
+            setUI('loading');
+            lastSwitch = Date.now();
+            audio.src = streamUrl + "?t=" + Date.now(); // anti-cache
+            audio.load();
+
+            audio.play().then(() => {
+                isReconnecting = false;
+            }).catch((err) => {
+                console.log("Erreur : ", err);
+                isReconnecting = false;
+                if (!userWantsToPlay || (err && err.name === 'AbortError')) return;
+                if (err && err.name === 'NotAllowedError') { // lecture bloquée par le navigateur
+                    userWantsToPlay = false; setUI('stopped');
+                    showError("Appuyez de nouveau sur Lecture.");
+                } else {
+                    scheduleReconnect();
+                }
+            });
+        }
+
+        function stopStream() {
+            clearTimeout(retryTimer);
+            lastSwitch = Date.now();
+            audio.pause();
+            audio.removeAttribute('src'); // On vide le flux pour couper le téléchargement
+            audio.load();
+        }
+
+        // Reconnexion progressive (2 s, 4 s, 6 s…), puis abandon après MAX_RETRIES essais
+        function scheduleReconnect() {
+            if (!userWantsToPlay || isReconnecting) return;
+            if (retries >= MAX_RETRIES) {
+                userWantsToPlay = false; retries = 0;
+                stopStream(); setUI('stopped');
+                showError("Connexion au direct impossible.");
+                return;
+            }
+            isReconnecting = true;
+            retries++;
+            setUI('loading');
+            showError("Lien perdu, reconnexion...");
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => {
+                isReconnecting = false;
+                if (userWantsToPlay) startStream();
+            }, 2000 * retries);
+        }
+
+        // Clic sur le bouton principal
+        playBtn.addEventListener('click', () => {
+            if (!userWantsToPlay) {
+                userWantsToPlay = true; retries = 0;
+                startStream();
+            } else {
+                userWantsToPlay = false;   // L'utilisateur a dit "Stop"
+                isReconnecting = false;    // On annule toute reconnexion en cours
+                retries = 0;
+                stopStream();
+                setUI('stopped');
+            }
+        });
+
+        // États Audio
+        audio.addEventListener('waiting', () => { if (userWantsToPlay) setUI('loading'); });
+        audio.addEventListener('playing', () => { retries = 0; if (userWantsToPlay) setUI('playing'); });
+        // Un direct ne devrait jamais « finir » : si le flux se termine, on se reconnecte
+        audio.addEventListener('ended', () => { if (userWantsToPlay) scheduleReconnect(); });
+        audio.addEventListener('error', () => {
+            // On ne reconnecte QUE SI l'utilisateur n'a pas appuyé sur STOP
+            if (userWantsToPlay && audio.getAttribute('src')) scheduleReconnect();
+        });
+        // Pause imposée par le système (appel, autre appli…) : l'affichage suit
+        audio.addEventListener('pause', () => {
+            if (userWantsToPlay && !isReconnecting && Date.now() - lastSwitch > 1500 &&
+                audio.getAttribute('src') && !audio.ended && !audio.error) {
+                userWantsToPlay = false; stopStream(); setUI('stopped');
+            }
+        });
+
+        // Retour du réseau : on relance si l'utilisateur écoutait
+        window.addEventListener('online', () => {
+            if (userWantsToPlay && audio.paused) { retries = 0; isReconnecting = false; startStream(); }
+        });
+
+        audio.volume = volumeCtrl.value; // Aligne le volume réel sur la position du curseur
+        volumeCtrl.addEventListener('input', (e) => {
+            audio.volume = e.target.value;
+            localStorage.setItem('radio-volume', e.target.value);
+        });
+
+        // Commandes sur l'écran de verrouillage / notification (navigateur)
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: 'Radio du Saint Coran',
+                artist: 'Arabie Saoudite – Direct',
+                artwork: [{ src: 'favicon.png', sizes: '512x512', type: 'image/png' }]
+            });
+            const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+            on('play', () => { if (!userWantsToPlay) playBtn.click(); });
+            on('pause', () => { if (userWantsToPlay) playBtn.click(); });
+            on('stop', () => { if (userWantsToPlay) playBtn.click(); });
+        }
+        }
+    </script>
+</body>
+</html>

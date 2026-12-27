@@ -87,7 +87,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         instance = this;
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         try {
-            InputStream in = getAssets().open("public/favicon.png");
+            InputStream in = getAssets().open("public/logo-radio-512.png");
             artwork = BitmapFactory.decodeStream(in);
             in.close();
         } catch (Exception e) { artwork = null; }

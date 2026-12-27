@@ -4,6 +4,6 @@
   "webDir": "www",
   "android": {
     "adjustMarginsForEdgeToEdge": "force",
-    "backgroundColor": "#0f172a"
+    "backgroundColor": "#1c1410"
   }
 }
