@@ -105,7 +105,8 @@ if [ -n "$REL" ] && [ -f "$REL" ]; then
 fi
 
 adb logcat -d > $OUT/logcat.txt
-grep -E "FATAL EXCEPTION|AndroidRuntime: .*$PKG" $OUT/logcat.txt > $OUT/plantages.txt
+# plantages de l'appli seulement (pas ceux des outils de test comme uiautomator)
+grep -A2 "FATAL EXCEPTION" $OUT/logcat.txt | grep -B1 "Process: $PKG" > $OUT/plantages.txt
 [ ! -s $OUT/plantages.txt ]; res "Aucun plantage dans le journal Android" $?
 grep -E "RadioService|Capacitor/Console|chromium" $OUT/logcat.txt | tail -80 > $OUT/journal-appli.txt
 echo "----- media_session -----"; adb shell dumpsys media_session | grep -A3 -i "$PKG" | head -30
