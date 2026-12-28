@@ -86,7 +86,7 @@ jobs:
       - name: Vérifier le contenu de l'APK
         run: |
           ls -lh Radio-Coran.apk
-          unzip -l Radio-Coran.apk | grep -E "assets/public/(index.html|fonts/fonts.css|logo-radio-512.png)"
+          unzip -l Radio-Coran.apk | grep -E "assets/public/(index.html|fonts/fonts.css|favicon.png)"
           unzip -l Radio-Coran.apk | grep -c "assets/public/fonts/.*woff2"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/aapt2" dump xmltree Radio-Coran.apk --file AndroidManifest.xml | grep -E "RadioService|FOREGROUND_SERVICE|mediaPlayback|versionName|0x[0-9a-f]+ \(Raw: \"fr" | head -20

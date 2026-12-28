@@ -1,13 +1,13 @@
 // Cache hors ligne de la Radio Coran. Le préfixe « radio-coran- » est propre à ce site :
 // tous les sites almeldawy.github.io partagent la même origine, on n'efface donc que nos caches.
-const CACHE_NAME = 'radio-coran-v6';
+const CACHE_NAME = 'radio-coran-v7';
 const urlsToCache = [
   './',
   './index.html',
   './manifest.json',
-  './logo-radio-512.png',
-  './logo-radio-192.png',
-  './logo-radio-64.png',
+  './favicon.png',
+  './icon-192.png',
+  './3dK88qLo_400x400.jpg',
   './fonts/fonts.css',
   './fonts/amiri-arabic-400-normal.woff2',
   './fonts/amiri-arabic-700-normal.woff2',
@@ -18,11 +18,7 @@ const urlsToCache = [
   './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-latin-ext-300-normal.woff2',
   './fonts/inter-latin-ext-400-normal.woff2',
-  './fonts/inter-latin-ext-600-normal.woff2',
-  './fonts/fraunces-latin-600-normal.woff2',
-  './fonts/fraunces-latin-400-italic.woff2',
-  './fonts/fraunces-latin-ext-600-normal.woff2',
-  './fonts/fraunces-latin-ext-400-italic.woff2'
+  './fonts/inter-latin-ext-600-normal.woff2'
 ];
 
 self.addEventListener('install', (event) => {

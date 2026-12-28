@@ -12,8 +12,8 @@ public class MainActivity extends BridgeActivity {
         // Lecteur Android (lecture en arrière-plan) : à enregistrer avant la création du pont
         registerPlugin(RadioPlugin.class);
         super.onCreate(savedInstanceState);
-        // Barres d'Android aux couleurs de l'appli (brun du soir), icônes claires
-        int nuit = Color.parseColor("#1c1410");
+        // Barres d'Android aux couleurs de l'appli (bleu nuit), icônes claires
+        int nuit = Color.parseColor("#0f172a");
         getWindow().getDecorView().setBackgroundColor(nuit);
         getWindow().setStatusBarColor(nuit);
         getWindow().setNavigationBarColor(nuit);
