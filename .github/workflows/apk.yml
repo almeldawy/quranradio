@@ -5,7 +5,7 @@ name: Construire et tester l'APK
 # https://github.com/almeldawy/quranradio/releases/latest/download/Radio-Coran.apk
 on:
   push:
-    branches-ignore: [resultats-test]
+    branches-ignore: [resultats-test, resultats-audit]
     paths-ignore: ['README.md', 'original/**']
   workflow_dispatch:
 
@@ -71,17 +71,23 @@ jobs:
           cd android
           chmod +x gradlew
           for i in 1 2 3; do
-            ./gradlew assembleDebug --no-daemon && break
+            ./gradlew assembleDebug assembleRelease --no-daemon && break
             if [ $i = 3 ]; then exit 1; fi
             echo "Échec (tentative $i), nouvel essai dans 60 s…"; sleep 60
           done
           # Signature explicite avec la clé fixe du dépôt (apk/debug.keystore) :
           # les mises à jour s'installent ainsi par-dessus l'ancienne version.
+          # Radio-Coran.apk = version publiée (« release », non débogable) ;
+          # Radio-Coran-test.apk = même code en version de test (inspectable par le test automatique).
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/zipalign" -f -p 4 app/build/outputs/apk/debug/app-debug.apk ../aligne.apk
-          "$BT/apksigner" sign --ks ../debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out ../Radio-Coran.apk ../aligne.apk
-          rm -f ../aligne.apk ../Radio-Coran.apk.idsig
-          "$BT/apksigner" verify --print-certs ../Radio-Coran.apk | grep -i 'SHA-256' | tee /dev/stderr | grep -q 50d5842814fb628fb19e61784e8543551f7e6701fb0b830a0c1885b647366b25
+          signe() {
+            "$BT/zipalign" -f -p 4 "$1" ../aligne.apk
+            "$BT/apksigner" sign --ks ../debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$2" ../aligne.apk
+            rm -f ../aligne.apk "$2.idsig"
+            "$BT/apksigner" verify --print-certs "$2" | grep -i 'SHA-256' | tee /dev/stderr | grep -q 50d5842814fb628fb19e61784e8543551f7e6701fb0b830a0c1885b647366b25
+          }
+          signe app/build/outputs/apk/release/app-release-unsigned.apk ../Radio-Coran.apk
+          signe app/build/outputs/apk/debug/app-debug.apk ../Radio-Coran-test.apk
 
       - name: Vérifier le contenu de l'APK
         run: |
@@ -91,11 +97,16 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/aapt2" dump xmltree Radio-Coran.apk --file AndroidManifest.xml | grep -E "RadioService|FOREGROUND_SERVICE|mediaPlayback|versionName|0x[0-9a-f]+ \(Raw: \"fr" | head -20
           "$BT/apksigner" verify --print-certs Radio-Coran.apk | head -3
+          echo "--- débogable ? (la version publiée ne doit pas l'être)"
+          ! "$BT/aapt2" dump badging Radio-Coran.apk | grep -q "application-debuggable"
+          "$BT/aapt2" dump badging Radio-Coran.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission"
 
       - uses: actions/upload-artifact@v5
         with:
           name: Radio-Coran-APK
-          path: apk/Radio-Coran.apk
+          path: |
+            apk/Radio-Coran.apk
+            apk/Radio-Coran-test.apk
           retention-days: 30
 
   tester:
@@ -124,7 +135,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu guest -no-boot-anim -camera-back none
-          script: bash apk/test-emulateur.sh Radio-Coran.apk
+          script: bash apk/test-emulateur.sh Radio-Coran-test.apk Radio-Coran.apk
 
       - uses: actions/upload-artifact@v5
         if: always()
@@ -155,8 +166,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete apk --cleanup-tag --yes || true
-          gh release create apk Radio-Coran.apk \
-            --target "${{ github.sha }}" --latest \
-            --title "Radio Coran — application Android (version 1.${{ github.run_number }})" \
-            --notes "APK construit automatiquement à partir du site et testé sur un émulateur Android, le $(date -u '+%d/%m/%Y à %H:%M') (UTC). Installer par-dessus l'ancienne version."
+          TITRE="Radio Coran — application Android (version 1.${{ github.run_number }})"
+          NOTES="APK construit automatiquement à partir du site et testé sur un émulateur Android, le $(date -u '+%d/%m/%Y à %H:%M') (UTC). Installer par-dessus l'ancienne version."
+          # On remplace le fichier sans supprimer la publication : le lien de téléchargement ne casse jamais.
+          if gh release view apk >/dev/null 2>&1; then
+            gh release upload apk Radio-Coran.apk --clobber
+            gh release edit apk --title "$TITRE" --notes "$NOTES" --latest
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/apk" -f sha="${{ github.sha }}" -F force=true >/dev/null || true
+          else
+            gh release create apk Radio-Coran.apk --target "${{ github.sha }}" --latest --title "$TITRE" --notes "$NOTES"
+          fi

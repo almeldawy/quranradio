@@ -52,12 +52,31 @@ PID=$(adb shell pidof $PKG | tr -d '\r'); adb forward tcp:9222 localabstract:web
 ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M6 5h4v1"; res "Réouverture : l'appli affiche la lecture en cours" $?
 shot 5-reouverture
 
+# Rotation de l'écran pendant l'écoute
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
+shot 5b-paysage
+playing && ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M6 5h4v1"; res "Rotation de l'écran : l'écoute et l'affichage continuent" $?
+adb shell settings put system user_rotation 0; sleep 4
+
+# Coupure du réseau pendant l'écoute, puis retour du réseau
+adb shell svc wifi disable; adb shell svc data disable
+vu=1; for i in $(seq 1 20); do adb shell dumpsys media_session | grep -q "state=PlaybackState {state=6" && { vu=0; break; }; sleep 2; done
+res "Coupure du réseau : l'appli passe en reconnexion" $vu
+adb shell svc wifi enable; adb shell svc data enable
+for i in $(seq 1 45); do playing && break; sleep 2; done
+playing; res "Retour du réseau : le direct reprend tout seul" $?
+
 # Arrêt depuis l'appli
+PID=$(adb shell pidof $PKG | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null
 python3 apk/tap.py | tee -a $OUT/appuis.txt; sleep 4
 ! playing; res "Arrêt : le son s'arrête" $?
 ! service_up; res "Arrêt : le service et la notification disparaissent" $?
 ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Arrêt : bouton Lecture réaffiché" $?
 shot 6-arret
+sleep 2
+adb shell dumpsys power | grep -iE "ExoPlayer|RadioCoran" > $OUT/verrous.txt
+adb shell dumpsys wifi | grep -iE "ExoPlayer.*WifiLock|RadioCoran" | grep -iv "released\|release" >> $OUT/verrous.txt
+[ ! -s $OUT/verrous.txt ]; res "Arrêt : plus aucun verrou d'énergie (processeur, Wi-Fi) gardé" $?
 
 # Arrêt depuis la notification
 python3 apk/tap.py | tee -a $OUT/appuis.txt
@@ -67,6 +86,18 @@ adb shell cmd statusbar expand-notifications; sleep 3; shot 7-notification-avant
 python3 apk/tap.py "Pause" | tee -a $OUT/appuis.txt || python3 apk/tap.py "Arrêter" | tee -a $OUT/appuis.txt
 sleep 3; shot 8-notification-apres-arret; adb shell cmd statusbar collapse; sleep 1
 ! playing && ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Arrêt depuis le lecteur de la barre de notifications" $?
+
+# Version publiée (compilation « release ») : installation par-dessus et essai rapide
+REL=${2:-}
+if [ -n "$REL" ] && [ -f "$REL" ]; then
+  adb install -r "$REL"; res "APK publié : installation par-dessus la version de test" $?
+  adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 10; shot 9-apk-publie
+  python3 apk/tap.py "Lecture / Arrêt" | tee -a $OUT/appuis.txt
+  for i in $(seq 1 25); do playing && break; sleep 2; done
+  playing; res "APK publié : lecture du direct" $?
+  python3 apk/tap.py "Lecture / Arrêt" | tee -a $OUT/appuis.txt; sleep 4
+  ! playing && ! service_up; res "APK publié : arrêt" $?
+fi
 
 adb logcat -d > $OUT/logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime: .*$PKG" $OUT/logcat.txt > $OUT/plantages.txt

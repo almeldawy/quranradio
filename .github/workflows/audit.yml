@@ -1,0 +1,94 @@
+name: Audit complet (site en ligne + APK)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [audit]
+
+permissions:
+  contents: write
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - name: Outils
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps firefox webkit >/dev/null
+      - name: Écoute réelle du direct (Chrome, Firefox, WebKit), hors ligne, installation
+        run: python .github/audit/audit_site.py
+      - name: Lighthouse sur le site en ligne (téléphone et ordinateur)
+        run: |
+          mkdir -p resultats-audit
+          npx -y lighthouse@12 https://almeldawy.github.io/quranradio/ --quiet --chrome-flags="--headless=new" --output=json --output-path=resultats-audit/lighthouse-mobile.json || true
+          npx -y lighthouse@12 https://almeldawy.github.io/quranradio/ --quiet --preset=desktop --chrome-flags="--headless=new" --output=json --output-path=resultats-audit/lighthouse-pc.json || true
+          for f in resultats-audit/lighthouse-*.json; do python3 -c "
+          import json,sys;d=json.load(open('$f'));print('$f',{k:(round(v['score']*100) if v['score'] is not None else None) for k,v in d['categories'].items()})
+          for c in d['categories'].values():
+            for r in c['auditRefs']:
+              a=d['audits'][r['id']]
+              if a['score'] is not None and a['score']<0.9 and a.get('scoreDisplayMode') not in ('notApplicable','informative','manual'): print('  ',c['id'],a['id'],a.get('displayValue',''))
+          "; done
+      - uses: actions/upload-artifact@v5
+        with: { name: audit-site, path: resultats-audit/ }
+
+  android-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - name: Préparer le projet Android (comme pour l'APK)
+        run: |
+          mkdir -p www
+          rsync -a --exclude='.git' --exclude='.github' --exclude='apk' --exclude='original' --exclude='README.md' --exclude='service-worker.js' --exclude='fullhd_*.webp' ../ www/
+          npm install --no-audit --no-fund
+          npx cap add android
+          cp -r android-res/* android/app/src/main/res/
+          cp android-src/*.java android/app/src/main/java/fr/almeldawy/quranradio/
+          python3 patch_manifest.py android/app/src/main/AndroidManifest.xml >/dev/null
+          printf '\ndependencies {\n    implementation "androidx.media3:media3-exoplayer:1.4.1"\n}\n' >> android/app/build.gradle
+          npx cap sync android
+      - name: Analyse Android Lint
+        run: |
+          cd android && chmod +x gradlew
+          ./gradlew :app:lintDebug --no-daemon -Dlint.baselines.continue=true || true
+          mkdir -p ../../resultats-audit
+          cp app/build/reports/lint-results-debug.* ../../resultats-audit/ 2>/dev/null || true
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET, collections
+          t = ET.parse('app/build/reports/lint-results-debug.xml')
+          c = collections.Counter()
+          for i in t.getroot():
+              loc = i.find('location'); f = loc.get('file','') if loc is not None else ''
+              c[(i.get('severity'), i.get('id'), f.split('/main/')[-1][:70])] += 1
+              print(i.get('severity'), i.get('id'), '|', i.get('message')[:160], '|', f.split('/main/')[-1], loc.get('line') if loc is not None else '')
+          PY
+      - uses: actions/upload-artifact@v5
+        with: { name: audit-lint, path: resultats-audit/ }
+
+  rapport:
+    needs: [site, android-lint]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { path: resultats-audit, merge-multiple: true }
+      - name: Enregistrer les résultats dans la branche « resultats-audit »
+        run: |
+          cd resultats-audit
+          git init -q -b resultats-audit
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -qm "Audit du $(date -u '+%d/%m/%Y %H:%M') — ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultats-audit
