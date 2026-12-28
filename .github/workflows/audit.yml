@@ -21,6 +21,11 @@ jobs:
         run: |
           pip install -q playwright
           python -m playwright install --with-deps firefox webkit >/dev/null
+          # carte son virtuelle (sinon Firefox ne peut pas « jouer » le son sur le serveur)
+          sudo apt-get install -y -qq pulseaudio >/dev/null
+          pulseaudio -D --exit-idle-time=-1 --system=false || true
+          pactl load-module module-null-sink sink_name=virtuel || true
+          pactl set-default-sink virtuel || true
       - name: Écoute réelle du direct (Chrome, Firefox, WebKit), hors ligne, installation
         run: python .github/audit/audit_site.py
       - name: Lighthouse sur le site en ligne (téléphone et ordinateur)

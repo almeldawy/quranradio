@@ -60,8 +60,12 @@ adb shell settings put system user_rotation 0; sleep 4
 
 # Coupure du réseau pendant l'écoute, puis retour du réseau
 adb shell svc wifi disable; adb shell svc data disable
-vu=1; for i in $(seq 1 20); do adb shell dumpsys media_session | grep -q "state=PlaybackState {state=6" && { vu=0; break; }; sleep 2; done
+# (le son continue d'abord quelques dizaines de secondes grâce à la mémoire tampon)
+vu=1; for i in $(seq 1 45); do adb shell dumpsys media_session | grep -q "state=PlaybackState {state=6" && { vu=0; break; }; sleep 2; done
 res "Coupure du réseau : l'appli passe en reconnexion" $vu
+sleep 60   # coupure longue (tunnel, métro) : l'appli doit patienter sans abandonner
+service_up; res "Coupure longue : l'appli attend le réseau sans abandonner" $?
+adb logcat -d | grep -q "En attente du réseau"; res "Coupure longue : attente du réseau détectée (sans épuiser les essais)" $?
 adb shell svc wifi enable; adb shell svc data enable
 for i in $(seq 1 45); do playing && break; sleep 2; done
 playing; res "Retour du réseau : le direct reprend tout seul" $?
@@ -74,8 +78,9 @@ python3 apk/tap.py | tee -a $OUT/appuis.txt; sleep 4
 ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Arrêt : bouton Lecture réaffiché" $?
 shot 6-arret
 sleep 2
-adb shell dumpsys power | grep -iE "ExoPlayer|RadioCoran" > $OUT/verrous.txt
-adb shell dumpsys wifi | grep -iE "ExoPlayer.*WifiLock|RadioCoran" | grep -iv "released\|release" >> $OUT/verrous.txt
+# verrous ACTIFS seulement (pas l'historique)
+adb shell dumpsys power | sed -n '/^Wake Locks: size/,/^$/p' | grep -iE "ExoPlayer|RadioCoran" > $OUT/verrous.txt
+adb shell dumpsys wifi | sed -n '/Locks held:/,/^$/p' | grep -iE "ExoPlayer|RadioCoran" >> $OUT/verrous.txt
 [ ! -s $OUT/verrous.txt ]; res "Arrêt : plus aucun verrou d'énergie (processeur, Wi-Fi) gardé" $?
 
 # Arrêt depuis la notification
@@ -92,10 +97,10 @@ REL=${2:-}
 if [ -n "$REL" ] && [ -f "$REL" ]; then
   adb install -r "$REL"; res "APK publié : installation par-dessus la version de test" $?
   adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 10; shot 9-apk-publie
-  python3 apk/tap.py "Lecture / Arrêt" | tee -a $OUT/appuis.txt
+  python3 apk/tap.py | tee -a $OUT/appuis.txt
   for i in $(seq 1 25); do playing && break; sleep 2; done
   playing; res "APK publié : lecture du direct" $?
-  python3 apk/tap.py "Lecture / Arrêt" | tee -a $OUT/appuis.txt; sleep 4
+  python3 apk/tap.py | tee -a $OUT/appuis.txt; sleep 4
   ! playing && ! service_up; res "APK publié : arrêt" $?
 fi
 

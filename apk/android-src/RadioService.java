@@ -19,6 +19,9 @@ import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -68,6 +71,15 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     private String url = DEFAULT_URL;
     private int retries = 0;
     private Bitmap artwork;
+    private ConnectivityManager connectivity;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    static final long NO_NETWORK_GIVE_UP_MS = 10 * 60 * 1000L; // sans réseau pendant 10 min : on abandonne
+
+    private final Runnable noNetworkGiveUp = () -> {
+        Log.w(TAG, "Toujours pas de réseau : abandon");
+        setState("error", "Pas de connexion Internet.");
+        stopAll();
+    };
 
     private final Runnable prepareTimeout = () -> {
         Log.w(TAG, "Délai de connexion dépassé");
@@ -86,6 +98,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         super.onCreate();
         instance = this;
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
+        connectivity = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         try {
             InputStream in = getAssets().open("public/favicon.png");
             artwork = BitmapFactory.decodeStream(in);
@@ -153,7 +166,9 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         connect();
     }
 
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
     private void connect() {
+        stopWaitingForNetwork();
         releasePlayer();
         setState(retries > 0 ? "reconnecting" : "connecting", retries > 0 ? "Lien perdu, reconnexion..." : null);
         try {
@@ -206,6 +221,12 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         handler.removeCallbacks(prepareTimeout);
         releasePlayer();
         if (!"playing".equals(currentState) && !"connecting".equals(currentState) && !"reconnecting".equals(currentState)) return;
+        // Plus de réseau du tout (tunnel, mode avion…) : on attend son retour sans épuiser les essais
+        if (Build.VERSION.SDK_INT >= 24 && !hasNetwork()) {
+            setState("reconnecting", "En attente du réseau…");
+            waitForNetwork();
+            return;
+        }
         retries++;
         if (retries > MAX_RETRIES) {
             setState("error", "Connexion au direct impossible.");
@@ -216,9 +237,48 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         handler.postDelayed(this::connect, Math.min(2000L * retries, 10000L));
     }
 
+    // ------------------------------------------------------------------ réseau
+
+    private boolean hasNetwork() {
+        try {
+            Network n = connectivity.getActiveNetwork();
+            if (n == null) return false;
+            NetworkCapabilities c = connectivity.getNetworkCapabilities(n);
+            return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) { return true; }
+    }
+
+    private void waitForNetwork() {
+        if (networkCallback != null || Build.VERSION.SDK_INT < 24) return;
+        Log.i(TAG, "En attente du réseau");
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) {
+                handler.post(() -> {
+                    if (networkCallback == null) return;
+                    Log.i(TAG, "Réseau revenu : reconnexion");
+                    stopWaitingForNetwork();
+                    retries = 0;
+                    connect();
+                });
+            }
+        };
+        try { connectivity.registerDefaultNetworkCallback(networkCallback); }
+        catch (Exception e) { networkCallback = null; handler.postDelayed(this::connect, 5000); return; }
+        handler.postDelayed(noNetworkGiveUp, NO_NETWORK_GIVE_UP_MS);
+    }
+
+    private void stopWaitingForNetwork() {
+        handler.removeCallbacks(noNetworkGiveUp);
+        if (networkCallback != null) {
+            try { connectivity.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) {}
+            networkCallback = null;
+        }
+    }
+
     void stopAll() {
         Log.i(TAG, "Arrêt (état " + currentState + ")");
         handler.removeCallbacksAndMessages(null);
+        stopWaitingForNetwork();
         releasePlayer();
         abandonFocus();
         if (noisyRegistered) {
@@ -364,6 +424,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        stopWaitingForNetwork();
         releasePlayer();
         abandonFocus();
         if (noisyRegistered) { try { unregisterReceiver(noisyReceiver); } catch (Exception ignored) {} noisyRegistered = false; }
