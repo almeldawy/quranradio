@@ -61,7 +61,7 @@ adb shell settings put system user_rotation 0; sleep 4
 # Coupure du réseau pendant l'écoute, puis retour du réseau
 adb shell svc wifi disable; adb shell svc data disable
 # (le son continue d'abord quelques dizaines de secondes grâce à la mémoire tampon)
-vu=1; for i in $(seq 1 45); do adb shell dumpsys media_session | grep -q "state=PlaybackState {state=6" && { vu=0; break; }; sleep 2; done
+vu=1; for i in $(seq 1 45); do adb shell dumpsys media_session | grep -qE "state=PlaybackState \{state=(6|BUFFERING)" && { vu=0; break; }; sleep 2; done
 res "Coupure du réseau : l'appli passe en reconnexion" $vu
 sleep 60   # coupure longue (tunnel, métro) : l'appli doit patienter sans abandonner
 service_up; res "Coupure longue : l'appli attend le réseau sans abandonner" $?
