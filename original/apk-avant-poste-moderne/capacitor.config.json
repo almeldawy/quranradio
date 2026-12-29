@@ -1,0 +1,9 @@
+{
+  "appId": "fr.almeldawy.quranradio",
+  "appName": "Radio Coran",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#0f172a"
+  }
+}

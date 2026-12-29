@@ -11,7 +11,7 @@ R = {'url': URL, 'navigateurs': {}}
 STATE = """() => { const a = document.getElementById('audioEngine');
   return {paused: a.paused, t: Math.round(a.currentTime*10)/10, ready: a.readyState, net: a.networkState,
           err: a.error && a.error.code, src: a.currentSrc || a.getAttribute('src'),
-          toast: getComputedStyle(document.getElementById('errorToast')).display !== 'none' ? document.getElementById('errorToast').innerText : ''} }"""
+          toast: document.getElementById('errorToast').classList.contains('visible') ? document.getElementById('errorToast').innerText : ''} }"""
 
 async def ecoute(p, nom, launcher, opts):
     r = {'reseau': [], 'console': []}
@@ -32,7 +32,7 @@ async def ecoute(p, nom, launcher, opts):
         r['lecture_ok'] = ok; r['etat_lecture'] = st; r['delai_s'] = round(time.time() - t0, 1)
         await pg.wait_for_timeout(5000)
         r['etat_apres_5s'] = await pg.evaluate(STATE)
-        r['icone'] = await pg.evaluate("document.querySelector('#playIcon path').getAttribute('d').slice(0,8)")
+        r['affichage'] = await pg.evaluate("[document.body.className, document.getElementById('etat').textContent, document.getElementById('heure').textContent]")
         await pg.screenshot(path=f'{OUT}/{nom}-lecture.png')
         await pg.click('#masterPlayBtn'); await pg.wait_for_timeout(1500)
         st = await pg.evaluate(STATE); r['arret_ok'] = st['paused'] and not st['src']; r['etat_arret'] = st
@@ -59,7 +59,7 @@ async def chrome_pwa(p):
         await pg.reload(); await pg.wait_for_timeout(2500)
         r['hors_ligne'] = await pg.evaluate("""() => ({titre: document.title, bouton: !!document.getElementById('masterPlayBtn'),
            polices: [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.weight),
-           logo: document.querySelector('.logo-img') && document.querySelector('.logo-img').naturalWidth})""")
+           titre_poste: document.querySelector('h1').textContent})""")
         await pg.click('#masterPlayBtn'); await pg.wait_for_timeout(1000)
         r['hors_ligne']['message'] = await pg.evaluate("document.getElementById('errorToast').innerText")
         await pg.screenshot(path=f'{OUT}/chrome-hors-ligne.png')

@@ -21,13 +21,13 @@ shot 1-ouverture
 PID=$(adb shell pidof $PKG | tr -d '\r'); [ -n "$PID" ]; res "L'application démarre" $?
 adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null
 ui "typeof window.AndroidRadio" | tee $OUT/bridge.txt | grep -q object; res "Le lecteur Android est relié à la page" $?
-ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Bouton Lecture affiché" $?
+ui "document.body.classList.contains('actif')" | grep -q false; res "Bouton Lecture affiché" $?
 
 python3 apk/tap.py | tee -a $OUT/appuis.txt
 for i in $(seq 1 25); do playing && break; sleep 2; done
 playing; res "Lecture du direct (son en cours)" $?
 sleep 5; shot 2-lecture
-ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M6 5h4v1"; res "Bouton Pause affiché pendant la lecture" $?
+ui "document.body.classList.contains('playing')" | grep -q true; res "Bouton Pause affiché pendant la lecture" $?
 adb shell dumpsys audio | grep -iE "AudioPlaybackConfiguration.*(started|state:started)" | head -3 > $OUT/audio.txt
 grep -qi started $OUT/audio.txt; res "Android confirme une sortie audio active" $?
 
@@ -49,13 +49,13 @@ shot 4-ecran-verrouillage
 # Retour dans l'appli : l'affichage doit indiquer la lecture en cours
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
 PID=$(adb shell pidof $PKG | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null
-ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M6 5h4v1"; res "Réouverture : l'appli affiche la lecture en cours" $?
+ui "document.body.classList.contains('playing')" | grep -q true; res "Réouverture : l'appli affiche la lecture en cours" $?
 shot 5-reouverture
 
 # Rotation de l'écran pendant l'écoute
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
 shot 5b-paysage
-playing && ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M6 5h4v1"; res "Rotation de l'écran : l'écoute et l'affichage continuent" $?
+playing && ui "document.body.classList.contains('playing')" | grep -q true; res "Rotation de l'écran : l'écoute et l'affichage continuent" $?
 adb shell settings put system user_rotation 0; sleep 4
 
 # Coupure du réseau pendant l'écoute, puis retour du réseau
@@ -75,7 +75,7 @@ PID=$(adb shell pidof $PKG | tr -d '\r'); adb forward tcp:9222 localabstract:web
 python3 apk/tap.py | tee -a $OUT/appuis.txt; sleep 4
 ! playing; res "Arrêt : le son s'arrête" $?
 ! service_up; res "Arrêt : le service et la notification disparaissent" $?
-ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Arrêt : bouton Lecture réaffiché" $?
+ui "document.body.classList.contains('actif')" | grep -q false; res "Arrêt : bouton Lecture réaffiché" $?
 shot 6-arret
 sleep 2
 # verrous ACTIFS seulement (pas l'historique)
@@ -90,7 +90,24 @@ adb shell cmd statusbar expand-notifications; sleep 3; shot 7-notification-avant
 # Android 13+ : le lecteur multimédia de la barre de notifications affiche un bouton Pause (= arrêt du direct)
 python3 apk/tap.py "Pause" | tee -a $OUT/appuis.txt || python3 apk/tap.py "Arrêter" | tee -a $OUT/appuis.txt
 sleep 3; shot 8-notification-apres-arret; adb shell cmd statusbar collapse; sleep 1
-! playing && ui "document.querySelector('#playIcon path').getAttribute('d').slice(0,8)" | grep -q "M8 5v14l"; res "Arrêt depuis le lecteur de la barre de notifications" $?
+! playing && ui "document.body.classList.contains('actif')" | grep -q false; res "Arrêt depuis le lecteur de la barre de notifications" $?
+
+# Minuterie : la radio doit s'arrêter seule, écran éteint
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+PID=$(adb shell pidof $PKG | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null
+python3 apk/tap.py | tee -a $OUT/appuis.txt
+for i in $(seq 1 25); do playing && break; sleep 2; done
+adb shell dumpsys window | grep -q "KEEP_SCREEN_ON"; res "Écran maintenu allumé pendant l'écoute" $?
+python3 apk/tap.py "Arrêt automatique désactivé, toucher pour régler" | tee -a $OUT/appuis.txt; sleep 2; shot 8b-minuterie
+ui "AndroidRadio.getTimer() > 800000 && document.getElementById('minuterieTexte').textContent === '15 min'" | grep -q true; res "Minuterie : 15 min transmises au lecteur Android" $?
+ui "AndroidRadio.setTimer(30000)" >/dev/null
+adb shell input keyevent KEYCODE_SLEEP; sleep 10
+playing; res "Minuterie : la radio joue encore avant la fin" $?
+sleep 40
+! playing && ! service_up; res "Minuterie : arrêt automatique écran éteint" $?
+adb shell input keyevent KEYCODE_WAKEUP; sleep 2; adb shell wm dismiss-keyguard; sleep 3
+ui "document.body.classList.contains('actif')" | grep -q false; res "Minuterie : l'affichage revient à l'arrêt" $?
+adb shell dumpsys window | grep -iE "statusBars|navigationBars" | grep -i "visible" | head -8 > $OUT/barres.txt
 
 # Version publiée (compilation « release ») : installation par-dessus et essai rapide
 REL=${2:-}

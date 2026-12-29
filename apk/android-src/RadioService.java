@@ -26,6 +26,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import androidx.core.content.ContextCompat;
 import androidx.media3.common.C;
@@ -59,8 +60,13 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     static volatile String currentState = "stopped";
     static volatile float volume = 0.7f;
     static volatile RadioService instance;
+    /** Fin de la minuterie (horloge elapsedRealtime), 0 = aucune. */
+    static volatile long timerEnd = 0;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    // Minuteur séparé : « handler » est vidé à chaque reconnexion, la minuterie doit y survivre
+    private final Handler timerHandler = new Handler(Looper.getMainLooper());
+    private final Runnable timerTick = this::armTimer;
     private ExoPlayer player;
     private MediaSession session;
     private AudioManager audioManager;
@@ -141,11 +147,28 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         }
         if (intent != null && intent.getStringExtra("url") != null) url = intent.getStringExtra("url");
         if (!goForeground("Connexion au direct…")) { stopSelf(); return START_NOT_STICKY; }
+        armTimer();
         startPlayback();
         return START_NOT_STICKY;
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
+
+    // ------------------------------------------------------------------ minuterie
+
+    /** Arrête la radio à l'heure prévue ; revérifie au plus toutes les 15 s, même écran éteint. */
+    void armTimer() {
+        timerHandler.removeCallbacks(timerTick);
+        if (timerEnd <= 0) return;
+        long reste = timerEnd - SystemClock.elapsedRealtime();
+        if (reste <= 0) { Log.i(TAG, "Minuterie : arrêt automatique"); stopAll(); return; }
+        timerHandler.postDelayed(timerTick, Math.min(reste, 15000));
+    }
+
+    private void clearTimer() {
+        timerEnd = 0;
+        timerHandler.removeCallbacks(timerTick);
+    }
 
     // ------------------------------------------------------------------ lecture
 
@@ -277,6 +300,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
 
     void stopAll() {
         Log.i(TAG, "Arrêt (état " + currentState + ")");
+        clearTimer();
         handler.removeCallbacksAndMessages(null);
         stopWaitingForNetwork();
         releasePlayer();
@@ -411,7 +435,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setColor(0xFFC5A059)
+                .setColor(0xFF1F5F66)
                 .addAction(new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_stop), "Arrêter", stopPi).build())
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session != null ? session.getSessionToken() : null)
@@ -423,6 +447,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
 
     @Override
     public void onDestroy() {
+        clearTimer();
         handler.removeCallbacksAndMessages(null);
         stopWaitingForNetwork();
         releasePlayer();
