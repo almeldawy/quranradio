@@ -1,0 +1,24 @@
+name: Vérifier la source officielle du flux
+on:
+  push:
+    branches: [verif-aloula]
+jobs:
+  aloula:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Page officielle Al-Oula (SBA) de la radio du Coran
+        run: |
+          for P in https://www.aloula.sa/ar/live/quranradio https://www.aloula.sa/en/live/quranradio https://sba.sa/ ; do
+            echo "=== $P"
+            curl -sSL -m 20 -A "Mozilla/5.0" "$P" -o /tmp/p.html -w "code=%{http_code} taille=%{size_download}\n" || true
+            grep -oE "radiojar\.com/[a-z0-9]+|[a-z0-9]{10}tzuv|https?://[^\"' ]+\.(m3u8|mp3|aac)[^\"' ]*" /tmp/p.html | sort | uniq -c | head -20
+            for js in $(grep -oE 'src="[^"]+\.js"' /tmp/p.html | cut -d'"' -f2 | head -25); do
+              case "$js" in http*) u="$js";; /*) u="https://www.aloula.sa$js";; *) u="https://www.aloula.sa/$js";; esac
+              curl -sSL -m 15 "$u" 2>/dev/null | grep -oE "radiojar\.com/[a-z0-9]+|[a-z0-9]{10}tzuv|quranradio[^\"']{0,80}" | sort -u | head -5
+            done
+          done
+      - name: Annuaire radio-browser (fiches liées à Al-Oula)
+        run: |
+          curl -s -m 20 "https://de1.api.radio-browser.info/json/stations/search?homepage=aloula&limit=30" | python3 -c "
+          import json,sys
+          for s in json.load(sys.stdin): print(s['lastcheckok'], '|', s['name'][:40], '|', s['url'][:70], '|', s['homepage'][:60], '| màj', s['lastchangetime'][:10])"
