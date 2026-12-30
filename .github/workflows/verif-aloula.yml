@@ -36,7 +36,8 @@ jobs:
                   media = await pg.evaluate("[...document.querySelectorAll('audio,video,source')].map(e=>e.currentSrc||e.src)")
                   print('ÉLÉMENTS MÉDIA :', media)
                   html = await pg.content()
-                  print('URL DANS LA PAGE :', sorted(set(re.findall(r'https?://[^"\\' <>]+?\.(?:m3u8|mp3|aac)[^"\\' <>]*', html)))[:20])
+                  pat = 'https?://[^ <>"' + "'" + ']+?[.](?:m3u8|mp3|aac)[^ <>"' + "'" + ']*'
+                  print('URL DANS LA PAGE :', sorted(set(re.findall(pat, html)))[:20])
                   seen=set()
                   for t,u in reqs:
                       if re.search(r'm3u8|mp3|aac|icecast|radiojar|stream|/live|playlist|api', u, re.I) and (t,u) not in seen:
