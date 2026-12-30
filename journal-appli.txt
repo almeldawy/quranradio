@@ -1,0 +1,80 @@
+12-30 19:04:11.630  4636  4636 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:04:13.888  2993  3673 I RadioService: Page : lecture demandée
+12-30 19:04:13.898   518  2095 I ActivityManager: Background started FGS: Allowed [callingPackage: fr.almeldawy.quranradio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=fr.almeldawy.quranradio.PLAY cmp=fr.almeldawy.quranradio/.RadioService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-30 19:04:13.940  2993  2993 I RadioService: onStartCommand fr.almeldawy.quranradio.PLAY
+12-30 19:04:13.952   518  2605 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/2993 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@78ce802fr.almeldawy.quranradio.RadioService@57b054d callingPack=fr.almeldawy.quranradio req=1 flags=0x0 sdk=35
+12-30 19:04:13.983  2993  2993 I RadioService: État : connecting
+12-30 19:04:14.105  2993  2993 I RadioService: Flux : https://stream.radiojar.com/0tpy1h0kxtzuv
+12-30 19:04:14.172  2993  2993 I RadioService: État : connecting
+12-30 19:04:15.420  2993  2993 I RadioService: État : playing
+12-30 19:04:28.018  4347  5195 I cr_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@98fbbd8
+12-30 19:06:05.614  2993  2993 I RadioService: État : connecting
+12-30 19:06:20.079  2993  2993 W RadioService: Erreur du lecteur : ERROR_CODE_IO_NETWORK_CONNECTION_FAILED — Source error
+12-30 19:06:20.081  2993  2993 I RadioService: État : reconnecting (En attente du réseau…)
+12-30 19:06:20.083  2993  2993 I RadioService: En attente du réseau
+12-30 19:07:07.609  2993  2993 I RadioService: Réseau revenu : reconnexion
+12-30 19:07:07.612  2993  2993 I RadioService: État : connecting
+12-30 19:07:07.620  2993  2993 I RadioService: Flux : https://stream.radiojar.com/0tpy1h0kxtzuv
+12-30 19:07:07.629  2993  2993 I RadioService: État : connecting
+12-30 19:07:08.522  2993  2993 I RadioService: État : playing
+12-30 19:07:09.957  6328  6328 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:07:11.977  2993  3673 I RadioService: Page : arrêt demandé
+12-30 19:07:11.979  2993  2993 I RadioService: Arrêt (état playing)
+12-30 19:07:11.993   518  2525 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/2993 clientId=android.media.AudioManager@78ce802fr.almeldawy.quranradio.RadioService@57b054d
+12-30 19:07:11.994  2993  2993 I RadioService: État : stopped
+12-30 19:07:12.002   518  2423 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/2993 clientId=android.media.AudioManager@78ce802fr.almeldawy.quranradio.RadioService@57b054d
+12-30 19:07:18.673  6439  6439 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:07:20.583  2993  3673 I RadioService: Page : lecture demandée
+12-30 19:07:20.596   518  2820 I ActivityManager: Background started FGS: Allowed [callingPackage: fr.almeldawy.quranradio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=fr.almeldawy.quranradio.PLAY cmp=fr.almeldawy.quranradio/.RadioService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-30 19:07:20.610  2993  2993 I RadioService: onStartCommand fr.almeldawy.quranradio.PLAY
+12-30 19:07:20.613   518  2820 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/2993 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@9a6c5e8fr.almeldawy.quranradio.RadioService@797b30b callingPack=fr.almeldawy.quranradio req=1 flags=0x0 sdk=35
+12-30 19:07:20.615  2993  2993 I RadioService: État : connecting
+12-30 19:07:20.624  2993  2993 I RadioService: Flux : https://stream.radiojar.com/0tpy1h0kxtzuv
+12-30 19:07:20.631  2993  2993 I RadioService: État : connecting
+12-30 19:07:22.304  2993  2993 I RadioService: État : playing
+12-30 19:07:25.890  6492  6492 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:07:27.823  2993  2993 I RadioService: Commande système : pause
+12-30 19:07:27.823  2993  2993 I RadioService: Arrêt (état playing)
+12-30 19:07:27.839   518   535 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/2993 clientId=android.media.AudioManager@9a6c5e8fr.almeldawy.quranradio.RadioService@797b30b
+12-30 19:07:27.840  2993  2993 I RadioService: État : stopped
+12-30 19:07:27.848   518  2827 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/2993 clientId=android.media.AudioManager@9a6c5e8fr.almeldawy.quranradio.RadioService@797b30b
+12-30 19:07:35.214  6549  6549 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:07:37.117  2993  3673 I RadioService: Page : lecture demandée
+12-30 19:07:37.131   518  2895 I ActivityManager: Background started FGS: Allowed [callingPackage: fr.almeldawy.quranradio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=fr.almeldawy.quranradio.PLAY cmp=fr.almeldawy.quranradio/.RadioService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:pause,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-30 19:07:37.153  2993  2993 I RadioService: onStartCommand fr.almeldawy.quranradio.PLAY
+12-30 19:07:37.158   518  2826 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/2993 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@c0725defr.almeldawy.quranradio.RadioService@c7a6119 callingPack=fr.almeldawy.quranradio req=1 flags=0x0 sdk=35
+12-30 19:07:37.159  2993  2993 I RadioService: État : connecting
+12-30 19:07:37.171  2993  2993 I RadioService: Flux : https://stream.radiojar.com/0tpy1h0kxtzuv
+12-30 19:07:37.174  2993  2993 I RadioService: État : connecting
+12-30 19:07:38.867  2993  2993 I RadioService: État : playing
+12-30 19:07:39.322  6595  6595 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:08:13.511  2993  2993 I RadioService: Minuterie : arrêt automatique
+12-30 19:08:13.511  2993  2993 I RadioService: Arrêt (état playing)
+12-30 19:08:13.517   518  2826 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/2993 clientId=android.media.AudioManager@c0725defr.almeldawy.quranradio.RadioService@c7a6119
+12-30 19:08:13.517  2993  2993 I RadioService: État : stopped
+12-30 19:08:13.522   518  2827 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/2993 clientId=android.media.AudioManager@c0725defr.almeldawy.quranradio.RadioService@c7a6119
+12-30 19:08:33.655   518   518 W ProcessStats: Tracking association SourceState{edb7282 fr.almeldawy.quranradio/10192 Top #12942} whose proc state 1 is better than process ProcessState{c112a06 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/10192 pkg=fr.almeldawy.quranradio} proc state 2 (7 skipped)
+12-30 19:08:38.895   518   548 W ActivityManager: Exception when unbinding service fr.almeldawy.quranradio/org.chromium.content.app.SandboxedProcessService0:0
+12-30 19:08:38.898   518   548 I ActivityManager: Killing 3435:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 900): isolated not needed
+12-30 19:08:39.856   518   549 I ActivityManager: Start proc 6759:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {fr.almeldawy.quranradio/org.chromium.content.app.SandboxedProcessService0:0}
+12-30 19:08:39.870  6759  6759 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-30 19:08:39.889  6728  6772 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/fr.almeldawy.quranradio/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-30 19:08:39.889  6728  6772 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-30 19:08:39.890  6728  6771 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/fr.almeldawy.quranradio/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-30 19:08:39.890  6728  6771 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-30 19:08:50.424  6870  6870 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:08:52.416  6888  6888 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:08:54.307  6728  6833 I RadioService: Page : lecture demandée
+12-30 19:08:54.312   518   939 I ActivityManager: Background started FGS: Allowed [callingPackage: fr.almeldawy.quranradio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=fr.almeldawy.quranradio.PLAY cmp=fr.almeldawy.quranradio/.RadioService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-30 19:08:54.334  6728  6728 I RadioService: onStartCommand fr.almeldawy.quranradio.PLAY
+12-30 19:08:54.340   518   939 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/6728 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@a22fb3afr.almeldawy.quranradio.RadioService@1cd0265 callingPack=fr.almeldawy.quranradio req=1 flags=0x0 sdk=35
+12-30 19:08:54.345  6728  6728 I RadioService: État : connecting
+12-30 19:08:54.376  6728  6728 I RadioService: Flux : https://stream.radiojar.com/0tpy1h0kxtzuv
+12-30 19:08:54.380  6728  6728 I RadioService: État : connecting
+12-30 19:08:55.984  6728  6728 I RadioService: État : playing
+12-30 19:08:56.499  6946  6946 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 19:08:58.387  6728  6833 I RadioService: Page : arrêt demandé
+12-30 19:08:58.397  6728  6728 I RadioService: Arrêt (état playing)
+12-30 19:08:58.404   518  1888 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/6728 clientId=android.media.AudioManager@a22fb3afr.almeldawy.quranradio.RadioService@1cd0265
+12-30 19:08:58.404  6728  6728 I RadioService: État : stopped
+12-30 19:08:58.408   518  2095 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/6728 clientId=android.media.AudioManager@a22fb3afr.almeldawy.quranradio.RadioService@1cd0265

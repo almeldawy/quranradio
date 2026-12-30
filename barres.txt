@@ -1,0 +1,4 @@
+        InsetsSource id=445c0000 type=statusBars frame=[0,0][320,24] visible=false flags= insetsRoundedCornerFrame=false
+        InsetsSourceControl: {445c0000 mType=statusBars initiallyVisible mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=24, right=0, bottom=0}}
+        mSource=InsetsSource id=445c0000 type=statusBars frame=[0,0][320,24] visible=false flags= insetsRoundedCornerFrame=false
+        mControl=InsetsSourceControl mId=445c0000 mType=statusBars mLeash=Surface(name=Surface(name=b92b2b8 StatusBar)/@0xf9aeccd - animation-leash of insets_animation)/@0x3d52b5f mInitiallyVisible=true mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=24, right=0, bottom=0} mSkipAnimationOnce=false

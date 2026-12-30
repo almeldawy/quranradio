@@ -1,0 +1,31 @@
+Installation de l'APK : OK
+L'application démarre : OK
+Le lecteur Android est relié à la page : OK
+Bouton Lecture affiché : OK
+Lecture du direct (son en cours) : OK
+Bouton Pause affiché pendant la lecture : OK
+Android confirme une sortie audio active : OK
+Notification de lecture présente : OK
+Lecture continue en arrière-plan (30 s) : OK
+Lecture continue écran éteint (45 s) : OK
+Réouverture : l'appli affiche la lecture en cours : OK
+Rotation de l'écran : l'écoute et l'affichage continuent : OK
+Coupure du réseau : l'appli passe en reconnexion : OK
+Coupure longue : l'appli attend le réseau sans abandonner : OK
+Coupure longue : attente du réseau détectée (sans épuiser les essais) : OK
+Retour du réseau : le direct reprend tout seul : OK
+Arrêt : le son s'arrête : OK
+Arrêt : le service et la notification disparaissent : OK
+Arrêt : bouton Lecture réaffiché : OK
+Arrêt : plus aucun verrou d'énergie (processeur, Wi-Fi) gardé : OK
+Arrêt depuis le lecteur de la barre de notifications : OK
+Écran maintenu allumé pendant l'écoute : OK
+Minuterie : 15 min transmises au lecteur Android : OK
+Minuterie : la radio joue encore avant la fin : OK
+Minuterie : arrêt automatique écran éteint : OK
+Minuterie : l'affichage revient à l'arrêt : OK
+APK publié : installation par-dessus la version de test : OK
+APK publié : lecture du direct : OK
+APK publié : arrêt : OK
+Aucun plantage dans le journal Android : OK
+Résultat : 30 réussis, 0 échecs
