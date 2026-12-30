@@ -10,7 +10,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q faster-whisper
-      - name: État des deux flux maintenant
+      - name: État des deux flux maintenant (nouvelle série)
         run: |
           for U in https://stream.radiojar.com/4wqre23fytzuv https://stream.radiojar.com/0tpy1h0kxtzuv; do
             for i in 1 2 3; do curl -sL -r 0-30000 -m 15 -o /tmp/f.bin -w "$U essai $i : %{http_code} %{content_type}\n" "$U" || echo "$U : échec"; sleep 3; done
@@ -21,7 +21,9 @@ jobs:
           python3 - <<'PY'
           from faster_whisper import WhisperModel
           m = WhisperModel("small", device="cpu", compute_type="int8")
-          segs, info = m.transcribe("/tmp/extrait.wav", language="ar")
+          import wave, numpy as np
+          w = wave.open("/tmp/extrait.wav"); a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+          segs, info = m.transcribe(a, language="ar")
           print("langue détectée :", info.language, round(info.language_probability, 2))
           for s in segs: print(f"[{s.start:5.1f}-{s.end:5.1f}] {s.text}")
           PY
