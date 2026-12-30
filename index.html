@@ -109,7 +109,14 @@ body::before{content:"";position:fixed;left:50%;top:calc(50% + var(--u)*290);wid
         const errorToast = document.getElementById('errorToast');
         const volumeCtrl = document.getElementById('volumeCtrl');
 
-        const streamUrl = "https://stream.radiojar.com/4wqre23fytzuv";
+        // Adresses du direct : la principale, puis une adresse de secours essayée automatiquement
+        // si la première ne répond pas (vérifié le 30/12/2026 : 4wqre23fytzuv en panne, 0tpy1h0kxtzuv en service).
+        const STREAM_URLS = [
+            "https://stream.radiojar.com/0tpy1h0kxtzuv",
+            "https://stream.radiojar.com/4wqre23fytzuv"
+        ];
+        let streamIndex = 0;                       // adresse en cours d'essai
+        const streamUrl = STREAM_URLS[0];
 
         // Mémoire du navigateur protégée : si elle est bloquée (navigation privée, réglages),
         // la radio fonctionne quand même au lieu de rester sans bouton.
@@ -291,7 +298,7 @@ body::before{content:"";position:fixed;left:50%;top:calc(50% + var(--u)*290);wid
             }
             setUI('loading');
             lastSwitch = Date.now();
-            audio.src = streamUrl + "?t=" + Date.now(); // anti-cache
+            audio.src = STREAM_URLS[streamIndex] + "?t=" + Date.now(); // anti-cache
             audio.load();
 
             watchStall();
@@ -299,7 +306,8 @@ body::before{content:"";position:fixed;left:50%;top:calc(50% + var(--u)*290);wid
                 isReconnecting = false;
             }).catch((err) => {
                 console.log("Erreur : ", err);
-                isReconnecting = false;
+                // (pas de remise à zéro ici : l'événement « error » a souvent déjà lancé la reconnexion,
+                //  sinon chaque échec serait compté deux fois et l'adresse de secours jamais essayée)
                 if (!userWantsToPlay || (err && err.name === 'AbortError')) return;
                 if (err && err.name === 'NotAllowedError') { // lecture bloquée par le navigateur
                     userWantsToPlay = false; setUI('stopped');
@@ -330,13 +338,14 @@ body::before{content:"";position:fixed;left:50%;top:calc(50% + var(--u)*290);wid
             }
             isReconnecting = true;
             retries++;
+            streamIndex = (streamIndex + 1) % STREAM_URLS.length; // on essaie l'autre adresse
             setUI('loading');
             showError("Lien perdu, reconnexion...");
             clearTimeout(retryTimer);
             retryTimer = setTimeout(() => {
                 isReconnecting = false;
                 if (userWantsToPlay) startStream();
-            }, 2000 * retries);
+            }, retries === 1 ? 300 : 2000 * (retries - 1));
         }
 
         // Flux bloqué sans erreur (réseau qui « gèle ») : au-delà de 15 s d'attente, on se reconnecte

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1f2f0">
+<meta name="description" content="Écoutez en direct la Radio du Saint Coran d'Arabie saoudite (إذاعة القرآن الكريم), sur ordinateur, téléphone ou dans l'application Android.">
+<title>Radio du Saint Coran - Arabie Saoudite</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="3dK88qLo_400x400.jpg">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--u:min(100vw/390,100vh/844);--u:min(100vw/390,100dvh/844);--orange:#ff5a2b;--vif:cubic-bezier(.34,1.3,.64,1);
+--haut:#f1f2f0;--bas:#e3e5e3;--encre:#1b2426;--doux:#4a5658;--tissu:#1f5f66;--fil:#3a7d83;--creux:#174a50;--bouton:#f8f9f7;--ombre:rgba(40,52,54,.26);--bord:#fff;--vide:#c3c9c7;--repos:#59686a;--mur:#f3b99a;--table:#fbe3d3;--sol:#b9775a}
+body.sombre{--haut:#30363a;--bas:#23282b;--encre:#f2f4f3;--doux:#b9c2c1;--tissu:#3b4246;--fil:#596267;--creux:#2a2f32;--bouton:#3d4448;--ombre:rgba(0,0,0,.45);--bord:#515a5f;--vide:#4b5458;--repos:#a9b3b1;--mur:#1c3b40;--table:#142b2f;--sol:#08171a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:Inter,system-ui,sans-serif;color:var(--encre);background:var(--bas);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+svg{display:block}
+:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+.poste{height:100vh;height:100dvh;padding:calc(max(var(--u)*20,env(safe-area-inset-top)) ) calc(var(--u)*20) calc(var(--u)*20);display:flex;flex-direction:column;gap:calc(var(--u)*20);background:linear-gradient(180deg,var(--haut),var(--bas))}
+.tissu{flex:1;min-height:0;border-radius:calc(var(--u)*38);display:grid;place-items:center;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);position:relative;overflow:hidden;background-color:var(--creux);background-image:radial-gradient(circle at 25% 25%,var(--tissu) 32%,transparent 36%),radial-gradient(circle at 75% 75%,var(--tissu) 32%,transparent 36%),radial-gradient(circle at 75% 25%,var(--fil) 24%,transparent 32%),radial-gradient(circle at 25% 75%,var(--fil) 18%,transparent 30%);background-size:6px 6px}
+.tissu::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.2));box-shadow:inset 0 4px 10px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,255,255,.25)}
+.tissu div{position:relative;z-index:1}
+h1{font:700 calc(var(--u)*48)/1.5 Amiri,serif;white-space:nowrap}.tissu p{font-weight:600;font-size:max(13px,calc(var(--u)*16));margin-top:calc(var(--u)*4)}
+.commandes{display:flex;flex-direction:column;gap:calc(var(--u)*24)}
+.ecran{border-radius:calc(var(--u)*26);padding:calc(var(--u)*14) calc(var(--u)*20) calc(var(--u)*12);background:linear-gradient(160deg,#1b2022,#0b0e0f 42%);color:#fff;box-shadow:inset 0 0 0 1px #000,0 1px 0 var(--bord)}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.heure{font-weight:300;font-size:calc(var(--u)*54);line-height:1.15;font-variant-numeric:tabular-nums;color:#a9b3b1;transition:color .3s linear}.actif .heure{color:#fff}
+.etat{text-align:right;line-height:1.45}.etat p{display:flex;align-items:center;justify-content:flex-end;gap:9px;font-weight:600;font-size:max(13px,calc(var(--u)*17))}.etat small{font-size:max(12px,calc(var(--u)*14));color:#a9b3b1}
+.voyant{width:10px;height:10px;border-radius:50%;background:#7b8583;transition:background .2s linear}.loading .voyant{background:#ffb199}.playing .voyant{background:var(--orange)}
+.echelle{position:relative;margin-top:calc(var(--u)*8)}.echelle svg{width:100%}
+.course{position:absolute;left:.83%;right:.83%;top:calc(var(--u)*-6);height:calc(var(--u)*20);transition:transform .9s var(--vif)}.course i{display:block;width:4px;margin-left:-2px;height:100%;border-radius:4px;background:#7b8583;transition:background .2s linear}
+.loading .course{transition:transform .62s cubic-bezier(.65,0,.35,1)}.loading .course i{background:#ffb199}.playing .course i{background:var(--orange)}
+.molettes{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--u)*216) minmax(0,1fr);align-items:end;justify-items:center}
+.petit{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*8);font-size:max(12px,calc(var(--u)*13));font-weight:600;white-space:nowrap}
+.petit button{width:max(44px,calc(var(--u)*58));height:max(44px,calc(var(--u)*58));border-radius:50%;display:grid;place-items:center;color:var(--encre);background:var(--bouton);box-shadow:0 5px 12px var(--ombre),inset 0 1px 0 var(--bord);transition:transform .2s cubic-bezier(.22,1,.36,1)}.petit button:active{transform:scale(.93)}
+.petit svg{width:44%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.regle{color:var(--orange)!important}
+.roue{position:relative;width:calc(var(--u)*216);height:calc(var(--u)*216)}.roue>svg{position:absolute;inset:0}
+#leds rect{fill:var(--vide);transition:fill .12s linear}#leds .on{fill:var(--repos)}.actif #leds .on{fill:var(--orange)}
+.alu,.repere{position:absolute;inset:11%;border-radius:50%}
+.alu{touch-action:none;cursor:grab;background:conic-gradient(from 35deg,#fdfdfd,#b9c0c0,#eef0f0,#a9b1b1,#fbfbfb,#bcc3c3,#eceeee,#a6aeae,#fdfdfd);box-shadow:0 14px 24px var(--ombre),0 3px 5px var(--ombre),inset 0 0 0 1px #8f9898,inset 0 2px 2px #fff}.alu:active{cursor:grabbing}
+.sans-volume .alu{cursor:default}.sans-volume #leds,.sans-volume .repere{display:none}
+.repere{pointer-events:none}.repere i{position:absolute;left:50%;top:7%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#1b2426;box-shadow:0 1px 0 #fff}
+#volumeBox{position:absolute;inset:6%;border-radius:50%;pointer-events:none}#volumeBox input{width:100%;height:100%;opacity:0;pointer-events:none}#volumeBox:has(:focus-visible){outline:3px solid var(--orange);outline-offset:10px}
+.centre{position:absolute;inset:30%;border-radius:50%;display:grid;place-items:center;color:#1b2426;background:#f3f5f4;box-shadow:0 3px 7px rgba(20,28,30,.3),inset 0 1px 0 #fff;transition:box-shadow .12s linear}.actif .centre,.centre:active{box-shadow:inset 0 3px 7px rgba(20,28,30,.35)}
+.centre svg{grid-area:1/1;width:46%;fill:currentColor;transition:opacity .16s linear,transform .52s var(--vif)}.i-stop,.actif .i-play{opacity:0;transform:scale(.5)}.actif .i-stop{opacity:1;transform:none}
+.verset{text-align:center;user-select:text;-webkit-user-select:text}.verset p:first-child{font:400 calc(var(--u)*21)/1.75 Amiri,serif}.verset p+p{font-size:max(12px,calc(var(--u)*13));line-height:1.5;color:var(--doux);margin-top:calc(var(--u)*4)}.verset span{white-space:nowrap}
+.toast{position:fixed;left:50%;top:max(calc(var(--u)*36),env(safe-area-inset-top));z-index:9;width:max-content;max-width:calc(100% - 32px);padding:13px 20px;border-radius:16px;background:#1b2022;color:#fff;font-size:15px;font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35);transform:translate(-50%,-24px);opacity:0;visibility:hidden;transition:transform .2s cubic-bezier(.5,0,.75,0),opacity .2s linear,visibility 0s .2s}
+.toast.visible{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .52s var(--vif),opacity .2s linear,visibility 0s}
+/* Paysage : le poste s'allonge */
+@media(min-aspect-ratio:1/1){
+:root{--u:min(100vw/1000,100vh/540);--u:min(100vw/1000,100dvh/540)}
+.poste{flex-direction:row;gap:calc(var(--u)*34);padding:calc(var(--u)*24) max(calc(var(--u)*24),env(safe-area-inset-right)) calc(var(--u)*24) max(calc(var(--u)*24),env(safe-area-inset-left))}
+.tissu{flex:1.15}.commandes{flex:1;justify-content:space-between;gap:0}h1{font-size:calc(var(--u)*60)}
+.verset p+p{font-size:max(11px,calc(var(--u)*13))}}
+/* Ordinateur et tablette couchée : le poste est posé sur une table */
+@media(min-aspect-ratio:1/1) and (min-height:600px){
+:root{--u:min(100vw/1280,100vh/800);--u:min(100vw/1280,100dvh/800)}
+body{background:linear-gradient(180deg,var(--mur) 0 79%,var(--table) 79%);display:grid;place-items:center}
+body::before{content:"";position:fixed;left:50%;top:calc(50% + var(--u)*290);width:calc(var(--u)*1000);height:calc(var(--u)*34);transform:translateX(-50%);border-radius:50%;background:var(--sol);filter:blur(16px)}
+.poste{position:relative;width:calc(var(--u)*1060);height:calc(var(--u)*596);border-radius:calc(var(--u)*72);padding:calc(var(--u)*30) calc(var(--u)*44) calc(var(--u)*30) calc(var(--u)*30);gap:calc(var(--u)*36);box-shadow:inset 0 2px 0 var(--bord),inset 0 -10px 18px var(--ombre)}
+.tissu{border-radius:calc(var(--u)*44)}h1{font-size:calc(var(--u)*64)}.commandes{padding:calc(var(--u)*6) 0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="poste">
+  <section class="tissu"><div><h1 lang="ar" dir="rtl">إذاعة القرآن الكريم</h1><p>Radio du Saint Coran</p></div></section>
+  <div class="commandes">
+    <section class="ecran" aria-label="État de la radio">
+      <div class="ligne"><div class="heure" id="heure">00:00</div><div class="etat"><p><i class="voyant" aria-hidden="true"></i><span id="etat" role="status">À l’arrêt</span></p><small>heure de La Mecque</small></div></div>
+      <div class="echelle" aria-hidden="true"><svg viewBox="0 0 480 36" id="traits"></svg><div class="course" id="course"><i></i></div></div>
+    </section>
+    <section class="molettes">
+      <div class="petit"><button type="button" id="minuterie" aria-label="Arrêt automatique désactivé, toucher pour régler"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></button><span id="minuterieTexte">Minuterie</span></div>
+      <div class="roue" id="roue">
+        <svg viewBox="0 0 240 240" id="leds" aria-hidden="true"></svg>
+        <div class="alu" id="anneau"></div><div class="repere" id="repere" aria-hidden="true"><i></i></div>
+        <div id="volumeBox"><input type="range" id="volumeCtrl" aria-label="Volume" min="0" max="1" step="0.01" value="0.7"></div>
+        <button type="button" class="centre" id="masterPlayBtn" aria-label="Écouter la radio"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 4.9v14.2a.9.9 0 0 0 1.4.8l10.6-7.1a.9.9 0 0 0 0-1.6L9.6 4.1a.9.9 0 0 0-1.4.8z"/></svg><svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.4"/></svg></button>
+      </div>
+      <div class="petit"><button type="button" id="themeToggle" aria-label="Passer à la coque sombre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button><span id="themeTexte">Sombre</span></div>
+    </section>
+    <section class="verset"><p lang="ar" dir="rtl">وَإِذَا قُرِئَ الْقُرْآنُ فَاسْتَمِعُوا لَهُ وَأَنصِتُوا لَعَلَّكُمْ تُرْحَمُونَ</p><p>Quand le Coran est récité, écoutez-le attentivement et observez le silence, afin que vous obteniez la miséricorde <span>(Al-Aʿrâf, 7:204)</span></p></section>
+  </div>
+</main>
+<div id="errorToast" class="toast" role="status" aria-live="polite"></div>
+<audio id="audioEngine" preload="none"></audio>
+<script>
+
+        // --- SERVICE WORKER (site web uniquement : inutile dans l'application Android) ---
+        const NATIVE = window.AndroidRadio || null; // présent uniquement dans l'APK
+        if ('serviceWorker' in navigator && !NATIVE && location.protocol === 'https:') {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js').catch(err => console.log('Erreur SW', err));
+            });
+        }
+
+        const audio = document.getElementById('audioEngine');
+        const playBtn = document.getElementById('masterPlayBtn');
+
+
+        const themeToggle = document.getElementById('themeToggle');
+
+        const errorToast = document.getElementById('errorToast');
+        const volumeCtrl = document.getElementById('volumeCtrl');
+
+        const streamUrl = "https://stream.radiojar.com/4wqre23fytzuv";
+
+        // Mémoire du navigateur protégée : si elle est bloquée (navigation privée, réglages),
+        // la radio fonctionne quand même au lieu de rester sans bouton.
+        const store = {
+            get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+            set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+        };
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+        // --- FAÇADE DU POSTE ---
+        const $ = id => document.getElementById(id);
+        const calme = matchMedia('(prefers-reduced-motion: reduce)');
+        const N_LEDS = 41;
+        $('leds').innerHTML = Array.from({ length: N_LEDS }, (_, i) => `<rect x="118" y="3" width="4" height="12" rx="2" transform="rotate(${-135 + i * 6.75} 120 120)"/>`).join('');
+        const leds = [...$('leds').children];
+        $('traits').innerHTML = Array.from({ length: 97 }, (_, i) => `<path stroke="#75807e" stroke-width="1.6" d="M${4 + i * 472 / 96} ${i % 4 ? 5 : 0}V12"/>`).join('') +
+            [0, 6, 12, 18, 24].map(h => `<text x="${4 + h * 472 / 24}" y="33" font-size="17" fill="#a9b3b1" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${h}</text>`).join('');
+
+        let balayage = null, cible = null; // recherche : position de l'aiguille, 0 à 100
+        function dessinerVolume() {
+            const v = volumeCtrl.value * 100;
+            leds.forEach((l, i) => { const p = i / (N_LEDS - 1) * 100; l.classList.toggle('on', cible !== null ? Math.abs(p - cible) < 14 : v > 0 && p <= v); });
+            $('repere').style.transform = `rotate(${v * 2.7 - 135}deg)`;
+        }
+        function dessinerHeure() {
+            const d = new Date(Date.now() + 3 * 3600e3), h = d.getUTCHours(), m = d.getUTCMinutes(); // La Mecque : UTC+3 toute l'année
+            $('heure').textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+            $('course').style.transform = `translateX(${cible ?? (h + m / 60) / 24 * 100}%)`;
+        }
+        function chercher(actif) {
+            if (actif === !!balayage) return;
+            clearInterval(balayage); balayage = null; cible = null;
+            if (actif && !calme.matches) {
+                const pas = [12, 88, 34, 62]; let k = 0;
+                const avancer = () => { cible = pas[k++ % 4]; dessinerVolume(); dessinerHeure(); };
+                balayage = setInterval(avancer, 620); avancer();
+            }
+            dessinerVolume(); dessinerHeure();
+        }
+
+        // Molette : on tourne l'anneau avec le doigt ; un simple toucher ne change jamais le volume
+        const anneau = $('anneau'); let angle = null;
+        const angleDe = e => { const b = anneau.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI; };
+        let position = 0; // valeur exacte pendant le geste
+        anneau.addEventListener('pointerdown', e => { if ($('volumeBox').hidden) return; angle = angleDe(e); position = +volumeCtrl.value; anneau.setPointerCapture(e.pointerId); });
+        anneau.addEventListener('pointermove', e => {
+            if (angle === null) return;
+            const a = angleDe(e); let d = a - angle; if (d > 180) d -= 360; if (d < -180) d += 360;
+            angle = a; position = Math.max(0, Math.min(1, position + d / 270));
+            volumeCtrl.value = position; volumeCtrl.dispatchEvent(new Event('input'));
+        });
+        ['pointerup', 'pointercancel'].forEach(t => anneau.addEventListener(t, () => { angle = null; }));
+        volumeCtrl.addEventListener('input', dessinerVolume);
+
+        // Minuterie : arrêt automatique après 15, 30 ou 60 minutes d'écoute.
+        // Dans l'APK, c'est le lecteur Android qui compte : elle marche aussi écran éteint.
+        function armer(ms) { try { if (NATIVE && NATIVE.setTimer) NATIVE.setTimer(ms); } catch (e) {} }
+        function garderEcran() { // l'écran reste allumé pendant l'écoute, sauf si une minuterie est réglée
+            try { if (NATIVE && NATIVE.keepScreenOn) NATIVE.keepScreenOn(document.body.classList.contains('actif') && !choixMinuterie); } catch (e) {}
+        }
+        let finMinuterie = 0, choixMinuterie = 0;
+        function dessinerMinuterie() {
+            const reste = finMinuterie ? Math.max(1, Math.ceil((finMinuterie - Date.now()) / 60000)) : choixMinuterie;
+            $('minuterieTexte').textContent = reste ? reste + ' min' : 'Minuterie';
+            $('minuterie').classList.toggle('regle', !!choixMinuterie);
+            $('minuterie').setAttribute('aria-label', reste ? 'Arrêt automatique dans ' + reste + ' minutes, toucher pour changer' : 'Arrêt automatique désactivé, toucher pour régler');
+        }
+        $('minuterie').addEventListener('click', () => {
+            choixMinuterie = { 0: 15, 15: 30, 30: 60, 60: 0 }[choixMinuterie];
+            finMinuterie = choixMinuterie && userWantsToPlay ? Date.now() + choixMinuterie * 60000 : 0;
+            armer(finMinuterie ? choixMinuterie * 60000 : 0); garderEcran();
+            dessinerMinuterie();
+        });
+        function battement() {
+            dessinerHeure();
+            if (finMinuterie && Date.now() >= finMinuterie) { finMinuterie = choixMinuterie = 0; if (userWantsToPlay) playBtn.click(); }
+            dessinerMinuterie();
+        }
+        setInterval(battement, 1000);
+        document.addEventListener('visibilitychange', battement);
+
+        // États du lecteur
+        let isReconnecting = false;
+        let userWantsToPlay = false; // Suit la volonté réelle de l'utilisateur
+        let retries = 0;             // Tentatives de reconnexion successives
+        const MAX_RETRIES = 5;
+        let retryTimer = null;
+        let lastSwitch = 0;          // Moment du dernier changement de source (pour ignorer les « pause » internes)
+
+        // Thème
+        function appliquerTheme(sombre) {
+            document.body.classList.toggle('sombre', sombre);
+            $('themeTexte').textContent = sombre ? 'Clair' : 'Sombre';
+            themeToggle.setAttribute('aria-label', sombre ? 'Passer à la coque claire' : 'Passer à la coque sombre');
+            if (themeMeta) themeMeta.content = sombre ? '#30363a' : '#f1f2f0';
+            try { if (NATIVE && NATIVE.setDark) NATIVE.setDark(sombre); } catch (e) {}
+        }
+        appliquerTheme(store.get('coque') === 'sombre'); // coque claire par défaut
+        themeToggle.addEventListener('click', () => {
+            const sombre = !document.body.classList.contains('sombre');
+            appliquerTheme(sombre); store.set('coque', sombre ? 'sombre' : 'claire');
+        });
+
+        let toastTimer = null;
+        function showError(message, info) {
+            errorToast.innerText = message;
+            errorToast.classList.toggle('info', !!info);
+            errorToast.classList.add('visible');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { errorToast.classList.remove('visible'); }, 3500);
+        }
+
+        // Interface : 'playing' | 'loading' | 'stopped'
+        function setUI(state) {
+            const playing = state === 'playing', loading = state === 'loading';
+            const actif = playing || loading, c = document.body.classList;
+            c.toggle('actif', actif); c.toggle('playing', playing); c.toggle('loading', loading);
+            $('etat').textContent = playing ? 'En direct' : loading ? 'Connexion…' : 'À l’arrêt';
+            chercher(loading);
+            if (!actif) { finMinuterie = 0; choixMinuterie = 0; }
+            else if (choixMinuterie && !finMinuterie) { finMinuterie = Date.now() + choixMinuterie * 60000; armer(choixMinuterie * 60000); }
+            dessinerMinuterie(); garderEcran();
+            playBtn.setAttribute('aria-busy', loading ? 'true' : 'false');
+            playBtn.setAttribute('aria-label', (playing || loading) ? 'Arrêter la radio' : 'Écouter la radio');
+            if ('mediaSession' in navigator && !NATIVE) {
+                try { navigator.mediaSession.playbackState = (playing || loading) ? 'playing' : 'paused'; } catch (e) {}
+            }
+        }
+        function updateUI(isPlaying) { setUI(isPlaying ? 'playing' : 'stopped'); }
+
+        // Volume (mémorisé)
+        const savedVol = parseFloat(store.get('radio-volume'));
+        if (!isNaN(savedVol) && savedVol >= 0 && savedVol <= 1) volumeCtrl.value = savedVol;
+
+        /* ================= APPLICATION ANDROID : lecteur natif =================
+           Dans l'APK, le son est joué par un service Android : la radio continue
+           écran éteint ou application en arrière-plan, avec une notification. */
+        if (NATIVE) {
+            window.__radioNative = function (state, message) {
+                if (state === 'playing') { userWantsToPlay = true; setUI('playing'); }
+                else if (state === 'connecting' || state === 'reconnecting') {
+                    userWantsToPlay = true; setUI('loading');
+                    if (state === 'reconnecting') showError(message || 'Lien perdu, reconnexion...');
+                }
+                else if (state === 'error') { userWantsToPlay = false; setUI('stopped'); showError(message || 'Connexion au direct impossible.'); }
+                else { userWantsToPlay = false; setUI('stopped'); }
+            };
+            try { NATIVE.setVolume(parseFloat(volumeCtrl.value)); } catch (e) {}
+            // Si la radio jouait déjà (application rouverte), on resynchronise l'affichage et la minuterie
+            try {
+                const reste = NATIVE.getTimer ? NATIVE.getTimer() : 0;
+                if (reste > 0) { finMinuterie = Date.now() + reste; choixMinuterie = [15, 30, 60].find(m => reste <= m * 60000) || 60; }
+            } catch (e) {}
+            try { window.__radioNative(NATIVE.getState() || 'stopped'); } catch (e) { setUI('stopped'); }
+            playBtn.addEventListener('click', () => {
+                if (userWantsToPlay) { userWantsToPlay = false; setUI('stopped'); NATIVE.stop(); }
+                else {
+                    if (navigator.onLine === false) { showError('Pas de connexion Internet.'); return; }
+                    userWantsToPlay = true; setUI('loading'); NATIVE.play(streamUrl);
+                }
+            });
+            volumeCtrl.addEventListener('input', (e) => {
+                NATIVE.setVolume(parseFloat(e.target.value));
+                store.set('radio-volume', e.target.value);
+            });
+        } else {
+        /* ================= SITE WEB : lecteur HTML5 ================= */
+        setUI('stopped');
+
+        // Fonction de démarrage
+        function startStream() {
+            if (!userWantsToPlay) return;
+            if (navigator.onLine === false) {
+                // Hors connexion : on attend le retour du réseau (événement 'online')
+                setUI('loading');
+                showError('Pas de connexion Internet. Reprise automatique dès son retour.');
+                isReconnecting = false;
+                return;
+            }
+            setUI('loading');
+            lastSwitch = Date.now();
+            audio.src = streamUrl + "?t=" + Date.now(); // anti-cache
+            audio.load();
+
+            watchStall();
+            audio.play().then(() => {
+                isReconnecting = false;
+            }).catch((err) => {
+                console.log("Erreur : ", err);
+                isReconnecting = false;
+                if (!userWantsToPlay || (err && err.name === 'AbortError')) return;
+                if (err && err.name === 'NotAllowedError') { // lecture bloquée par le navigateur
+                    userWantsToPlay = false; setUI('stopped');
+                    showError("Appuyez de nouveau sur Lecture.");
+                } else {
+                    scheduleReconnect();
+                }
+            });
+        }
+
+        function stopStream() {
+            clearTimeout(retryTimer);
+            clearStall();
+            lastSwitch = Date.now();
+            audio.pause();
+            audio.removeAttribute('src'); // On vide le flux pour couper le téléchargement
+            audio.load();
+        }
+
+        // Reconnexion progressive (2 s, 4 s, 6 s…), puis abandon après MAX_RETRIES essais
+        function scheduleReconnect() {
+            if (!userWantsToPlay || isReconnecting) return;
+            if (retries >= MAX_RETRIES) {
+                userWantsToPlay = false; retries = 0;
+                stopStream(); setUI('stopped');
+                showError("Connexion au direct impossible.");
+                return;
+            }
+            isReconnecting = true;
+            retries++;
+            setUI('loading');
+            showError("Lien perdu, reconnexion...");
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => {
+                isReconnecting = false;
+                if (userWantsToPlay) startStream();
+            }, 2000 * retries);
+        }
+
+        // Flux bloqué sans erreur (réseau qui « gèle ») : au-delà de 15 s d'attente, on se reconnecte
+        let stallTimer = null;
+        function watchStall() {
+            clearTimeout(stallTimer);
+            stallTimer = setTimeout(() => {
+                stallTimer = null;
+                if (userWantsToPlay && !isReconnecting && audio.getAttribute('src') && (audio.paused || audio.readyState < 3)) {
+                    audio.pause(); scheduleReconnect();
+                }
+            }, 15000);
+        }
+        function clearStall() { clearTimeout(stallTimer); stallTimer = null; }
+
+        // Clic sur le bouton principal
+        playBtn.addEventListener('click', () => {
+            if (!userWantsToPlay) {
+                userWantsToPlay = true; retries = 0;
+                startStream();
+            } else {
+                userWantsToPlay = false;   // L'utilisateur a dit "Stop"
+                isReconnecting = false;    // On annule toute reconnexion en cours
+                retries = 0;
+                stopStream();
+                setUI('stopped');
+            }
+        });
+
+        // États Audio
+        audio.addEventListener('waiting', () => { if (userWantsToPlay) { setUI('loading'); watchStall(); } });
+        audio.addEventListener('stalled', () => { if (userWantsToPlay && !stallTimer) watchStall(); });
+        audio.addEventListener('playing', () => { retries = 0; clearStall(); if (userWantsToPlay) setUI('playing'); });
+        // Un direct ne devrait jamais « finir » : si le flux se termine, on se reconnecte
+        audio.addEventListener('ended', () => { if (userWantsToPlay) scheduleReconnect(); });
+        audio.addEventListener('error', () => {
+            // On ne reconnecte QUE SI l'utilisateur n'a pas appuyé sur STOP
+            if (userWantsToPlay && audio.getAttribute('src')) scheduleReconnect();
+        });
+        // Pause imposée par le système (appel, autre appli…) : l'affichage suit
+        audio.addEventListener('pause', () => {
+            if (userWantsToPlay && !isReconnecting && Date.now() - lastSwitch > 1500 &&
+                audio.getAttribute('src') && !audio.ended && !audio.error) {
+                userWantsToPlay = false; stopStream(); setUI('stopped');
+            }
+        });
+
+        // Retour du réseau : on relance si l'utilisateur écoutait
+        window.addEventListener('online', () => {
+            if (userWantsToPlay && audio.paused) { retries = 0; isReconnecting = false; startStream(); }
+        });
+
+        audio.volume = volumeCtrl.value; // Aligne le volume réel sur la position du curseur
+        // Sur iPhone/iPad, le volume d'une page web ne peut pas être modifié : on masque le curseur inutile
+        if (Math.abs(audio.volume - volumeCtrl.value) > 0.01) { $('volumeBox').hidden = true; document.body.classList.add('sans-volume'); }
+        volumeCtrl.addEventListener('input', (e) => {
+            audio.volume = e.target.value;
+            store.set('radio-volume', e.target.value);
+        });
+
+        // Commandes sur l'écran de verrouillage / notification (navigateur)
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: 'Radio du Saint Coran',
+                artist: 'Arabie Saoudite – Direct',
+                artwork: [{ src: 'favicon.png', sizes: '512x512', type: 'image/png' }]
+            });
+            const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+            on('play', () => { if (!userWantsToPlay) playBtn.click(); });
+            on('pause', () => { if (userWantsToPlay) playBtn.click(); });
+            on('stop', () => { if (userWantsToPlay) playBtn.click(); });
+        }
+        }
+        dessinerVolume(); dessinerHeure();
+    </script>
+</body>
+</html>

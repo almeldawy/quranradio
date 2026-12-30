@@ -48,7 +48,11 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     static final String TAG = "RadioService";
     static final String ACTION_PLAY = "fr.almeldawy.quranradio.PLAY";
     static final String ACTION_STOP = "fr.almeldawy.quranradio.STOP";
-    static final String DEFAULT_URL = "https://stream.radiojar.com/4wqre23fytzuv";
+    static final String DEFAULT_URL = "https://stream.radiojar.com/0tpy1h0kxtzuv";
+    /** Adresse de secours, essayée automatiquement si l'adresse principale ne répond pas. */
+    static final String FALLBACK_URL = "https://stream.radiojar.com/4wqre23fytzuv";
+    /** Dernière adresse qui a fonctionné (0 = principale, 1 = secours), gardée tant que l'appli vit. */
+    static volatile int lastGoodIndex = 0;
     static final String CHANNEL = "radio";
     static final int NOTIF_ID = 7204;
     static final int MAX_RETRIES = 8;
@@ -75,6 +79,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     private boolean ducked = false;
     private boolean pausedForCall = false;
     private String url = DEFAULT_URL;
+    private int urlIndex = 0;
     private int retries = 0;
     private Bitmap artwork;
     private ConnectivityManager connectivity;
@@ -175,6 +180,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     void startPlayback() {
         handler.removeCallbacksAndMessages(null);
         retries = 0;
+        urlIndex = lastGoodIndex;
         pausedForCall = false;
         if (!requestFocus()) {
             setState("error", "Le son est utilisé par une autre application.");
@@ -214,6 +220,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
                 @Override public void onPlaybackStateChanged(int st) {
                     if (p != player) return;
                     if (st == Player.STATE_READY) {
+                        lastGoodIndex = urlIndex;
                         handler.removeCallbacks(prepareTimeout);
                         retries = 0;
                         setState("playing", null);
@@ -230,7 +237,9 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
                 }
             });
             applyVolume();
-            p.setMediaItem(MediaItem.fromUri(url));
+            final String current = currentUrl();
+            Log.i(TAG, "Flux : " + current);
+            p.setMediaItem(MediaItem.fromUri(current));
             p.setPlayWhenReady(true);
             p.prepare();
             handler.postDelayed(prepareTimeout, 25000);
@@ -238,6 +247,12 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
             Log.w(TAG, "Impossible d'ouvrir le flux", e);
             scheduleRetry();
         }
+    }
+
+    /** Adresse à essayer : celle demandée par la page (principale) ou l'adresse de secours. */
+    private String currentUrl() {
+        if (urlIndex == 0) return url;
+        return url.equals(FALLBACK_URL) ? DEFAULT_URL : FALLBACK_URL;
     }
 
     private void scheduleRetry() {
@@ -251,13 +266,14 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
             return;
         }
         retries++;
+        urlIndex = (urlIndex + 1) % 2; // on essaie l'autre adresse
         if (retries > MAX_RETRIES) {
             setState("error", "Connexion au direct impossible.");
             stopAll();
             return;
         }
         setState("reconnecting", "Lien perdu, reconnexion...");
-        handler.postDelayed(this::connect, Math.min(2000L * retries, 10000L));
+        handler.postDelayed(this::connect, retries == 1 ? 300L : Math.min(2000L * (retries - 1), 10000L));
     }
 
     // ------------------------------------------------------------------ réseau
