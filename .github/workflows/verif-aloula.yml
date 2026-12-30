@@ -3,27 +3,59 @@ on:
   push:
     branches: [verif-aloula]
 jobs:
-  contenu:
+  sba:
     runs-on: ubuntu-latest
     steps:
       - name: Outils
         run: |
           sudo apt-get install -y -qq ffmpeg >/dev/null
-          pip install -q faster-whisper
-      - name: État des deux flux maintenant (nouvelle série)
+          pip install -q playwright faster-whisper
+          python -m playwright install chromium >/dev/null
+      - name: Ouvrir radioplus.sba.sa/ar/live/4 et relever les flux demandés par le lecteur
         run: |
-          for U in https://stream.radiojar.com/4wqre23fytzuv https://stream.radiojar.com/0tpy1h0kxtzuv; do
-            for i in 1 2 3; do curl -sL -r 0-30000 -m 15 -o /tmp/f.bin -w "$U essai $i : %{http_code} %{content_type}\n" "$U" || echo "$U : échec"; sleep 3; done
-          done
-      - name: Écouter 45 s du flux 0tpy1h0kxtzuv et transcrire (arabe)
-        run: |
-          ffmpeg -hide_banner -loglevel error -t 45 -i https://stream.radiojar.com/0tpy1h0kxtzuv -ac 1 -ar 16000 /tmp/extrait.wav
-          python3 - <<'PY'
-          from faster_whisper import WhisperModel
-          m = WhisperModel("small", device="cpu", compute_type="int8")
-          import wave, numpy as np
-          w = wave.open("/tmp/extrait.wav"); a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
-          segs, info = m.transcribe(a, language="ar")
-          print("langue détectée :", info.language, round(info.language_probability, 2))
-          for s in segs: print(f"[{s.start:5.1f}-{s.end:5.1f}] {s.text}")
+          cat > /tmp/sba.py <<'PY'
+          import asyncio, json, re
+          from playwright.async_api import async_playwright
+          async def main():
+              async with async_playwright() as p:
+                  b = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+                  pg = await b.new_page()
+                  reqs = []
+                  pg.on('request', lambda r: reqs.append((r.resource_type, r.url)))
+                  pg.on('response', lambda r: reqs.append(('RÉPONSE '+str(r.status)+' '+(r.headers.get('content-type') or ''), r.url)) if re.search(r'm3u8|mp3|aac|stream|live|radio|api', r.url, re.I) else None)
+                  try:
+                      await pg.goto('https://radioplus.sba.sa/ar/live/4', wait_until='networkidle', timeout=45000)
+                  except Exception as e: print('chargement :', e)
+                  await pg.wait_for_timeout(4000)
+                  print('TITRE :', await pg.title())
+                  for sel in ['button[aria-label*="play" i]', '[class*="play" i]', 'button']:
+                      try:
+                          await pg.locator(sel).first.click(timeout=3000); print('clic sur', sel); break
+                      except Exception: pass
+                  await pg.wait_for_timeout(8000)
+                  media = await pg.evaluate("[...document.querySelectorAll('audio,video,source')].map(e=>e.currentSrc||e.src)")
+                  print('ÉLÉMENTS MÉDIA :', media)
+                  html = await pg.content()
+                  print('URL DANS LA PAGE :', sorted(set(re.findall(r'https?://[^"\\' <>]+?\.(?:m3u8|mp3|aac)[^"\\' <>]*', html)))[:20])
+                  seen=set()
+                  for t,u in reqs:
+                      if re.search(r'm3u8|mp3|aac|icecast|radiojar|stream|/live|playlist|api', u, re.I) and (t,u) not in seen:
+                          seen.add((t,u)); print(t, '|', u[:220])
+                  await b.close()
+          asyncio.run(main())
           PY
+          python /tmp/sba.py 2>&1 | tee /tmp/sba.txt | head -120
+      - name: Tester les flux trouvés (20 s, format, transcription)
+        run: |
+          grep -oE "https?://[^ |]+\.(m3u8|mp3|aac)[^ |]*" /tmp/sba.txt | sort -u | head -4 > /tmp/urls.txt || true
+          cat /tmp/urls.txt
+          n=0
+          while read U; do
+            n=$((n+1)); echo "=== $U"
+            timeout 60 ffmpeg -hide_banner -loglevel info -t 30 -i "$U" -ac 1 -ar 16000 /tmp/e$n.wav 2>&1 | grep -E "Stream #|Input #|icy|rror" | head -6 || true
+            [ -s /tmp/e$n.wav ] && python3 -c "
+          from faster_whisper import WhisperModel; import wave, numpy as np
+          w=wave.open('/tmp/e$n.wav'); a=np.frombuffer(w.readframes(w.getnframes()),dtype=np.int16).astype(np.float32)/32768
+          s,i=WhisperModel('small',device='cpu',compute_type='int8').transcribe(a,language='ar')
+          print(' '.join(x.text for x in s)[:600])"
+          done < /tmp/urls.txt
