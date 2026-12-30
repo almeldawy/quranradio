@@ -3,22 +3,25 @@ on:
   push:
     branches: [verif-aloula]
 jobs:
-  aloula:
+  contenu:
     runs-on: ubuntu-latest
     steps:
-      - name: Page officielle Al-Oula (SBA) de la radio du Coran
+      - name: Outils
         run: |
-          for P in https://www.aloula.sa/ar/live/quranradio https://www.aloula.sa/en/live/quranradio https://sba.sa/ ; do
-            echo "=== $P"
-            curl -sSL -m 20 -A "Mozilla/5.0" "$P" -o /tmp/p.html -w "code=%{http_code} taille=%{size_download}\n" || true
-            grep -oE "radiojar\.com/[a-z0-9]+|[a-z0-9]{10}tzuv|https?://[^\"' ]+\.(m3u8|mp3|aac)[^\"' ]*" /tmp/p.html | sort | uniq -c | head -20
-            for js in $(grep -oE 'src="[^"]+\.js"' /tmp/p.html | cut -d'"' -f2 | head -25); do
-              case "$js" in http*) u="$js";; /*) u="https://www.aloula.sa$js";; *) u="https://www.aloula.sa/$js";; esac
-              curl -sSL -m 15 "$u" 2>/dev/null | grep -oE "radiojar\.com/[a-z0-9]+|[a-z0-9]{10}tzuv|quranradio[^\"']{0,80}" | sort -u | head -5
-            done
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q faster-whisper
+      - name: État des deux flux maintenant
+        run: |
+          for U in https://stream.radiojar.com/4wqre23fytzuv https://stream.radiojar.com/0tpy1h0kxtzuv; do
+            for i in 1 2 3; do curl -sL -r 0-30000 -m 15 -o /tmp/f.bin -w "$U essai $i : %{http_code} %{content_type}\n" "$U" || echo "$U : échec"; sleep 3; done
           done
-      - name: Annuaire radio-browser (fiches liées à Al-Oula)
+      - name: Écouter 45 s du flux 0tpy1h0kxtzuv et transcrire (arabe)
         run: |
-          curl -s -m 20 "https://de1.api.radio-browser.info/json/stations/search?homepage=aloula&limit=30" | python3 -c "
-          import json,sys
-          for s in json.load(sys.stdin): print(s['lastcheckok'], '|', s['name'][:40], '|', s['url'][:70], '|', s['homepage'][:60], '| màj', s['lastchangetime'][:10])"
+          ffmpeg -hide_banner -loglevel error -t 45 -i https://stream.radiojar.com/0tpy1h0kxtzuv -ac 1 -ar 16000 /tmp/extrait.wav
+          python3 - <<'PY'
+          from faster_whisper import WhisperModel
+          m = WhisperModel("small", device="cpu", compute_type="int8")
+          segs, info = m.transcribe("/tmp/extrait.wav", language="ar")
+          print("langue détectée :", info.language, round(info.language_probability, 2))
+          for s in segs: print(f"[{s.start:5.1f}-{s.end:5.1f}] {s.text}")
+          PY
