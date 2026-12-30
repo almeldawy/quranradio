@@ -1,6 +1,6 @@
 // Cache hors ligne de la Radio Coran. Le préfixe « radio-coran- » est propre à ce site :
 // tous les sites almeldawy.github.io partagent la même origine, on n'efface donc que nos caches.
-const CACHE_NAME = 'radio-coran-v10';
+const CACHE_NAME = 'radio-coran-v11';
 const urlsToCache = [
   './',
   './index.html',

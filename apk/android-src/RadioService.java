@@ -49,9 +49,12 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     static final String ACTION_PLAY = "fr.almeldawy.quranradio.PLAY";
     static final String ACTION_STOP = "fr.almeldawy.quranradio.STOP";
     static final String DEFAULT_URL = "https://stream.radiojar.com/0tpy1h0kxtzuv";
-    /** Adresse de secours, essayée automatiquement si l'adresse principale ne répond pas. */
+    /** Flux officiel de la SBA (Saudi Radio Plus, format HLS), essayé si l'adresse principale ne répond pas. */
+    static final String SBA_URL = "https://live.kwikmotion.com/sbrksaquranradiolive/ksaquranradio/playlist.m3u8";
+    /** Ancienne adresse, gardée en dernier secours. */
     static final String FALLBACK_URL = "https://stream.radiojar.com/4wqre23fytzuv";
-    /** Dernière adresse qui a fonctionné (0 = principale, 1 = secours), gardée tant que l'appli vit. */
+    static final String[] ALL_URLS = { DEFAULT_URL, SBA_URL, FALLBACK_URL };
+    /** Dernière adresse qui a fonctionné (indice dans la liste), gardée tant que l'appli vit. */
     static volatile int lastGoodIndex = 0;
     static final String CHANNEL = "radio";
     static final int NOTIF_ID = 7204;
@@ -249,10 +252,17 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         }
     }
 
-    /** Adresse à essayer : celle demandée par la page (principale) ou l'adresse de secours. */
+    /** Liste des adresses à essayer : celle demandée par la page d'abord, puis les secours. */
+    private java.util.List<String> urls() {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        l.add(url);
+        for (String u : ALL_URLS) if (!l.contains(u)) l.add(u);
+        return l;
+    }
+
     private String currentUrl() {
-        if (urlIndex == 0) return url;
-        return url.equals(FALLBACK_URL) ? DEFAULT_URL : FALLBACK_URL;
+        java.util.List<String> l = urls();
+        return l.get(Math.floorMod(urlIndex, l.size()));
     }
 
     private void scheduleRetry() {
@@ -266,7 +276,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
             return;
         }
         retries++;
-        urlIndex = (urlIndex + 1) % 2; // on essaie l'autre adresse
+        urlIndex = (urlIndex + 1) % urls().size(); // on essaie l'adresse suivante
         if (retries > MAX_RETRIES) {
             setState("error", "Connexion au direct impossible.");
             stopAll();

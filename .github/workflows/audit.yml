@@ -63,7 +63,7 @@ jobs:
           cp -r android-res/* android/app/src/main/res/
           cp android-src/*.java android/app/src/main/java/fr/almeldawy/quranradio/
           python3 patch_manifest.py android/app/src/main/AndroidManifest.xml >/dev/null
-          printf '\ndependencies {\n    implementation "androidx.media3:media3-exoplayer:1.4.1"\n}\n' >> android/app/build.gradle
+          printf '\ndependencies {\n    implementation "androidx.media3:media3-exoplayer:1.4.1"\n    implementation "androidx.media3:media3-exoplayer-hls:1.4.1"\n}\n' >> android/app/build.gradle
           npx cap sync android
       - name: Analyse Android Lint
         run: |
