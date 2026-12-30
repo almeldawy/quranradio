@@ -1,0 +1,34 @@
+name: Vérifier le flux de la radio
+on:
+  push:
+    branches: [verif-flux]
+  workflow_dispatch:
+jobs:
+  flux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Adresse actuelle (10 essais espacés)
+        run: |
+          U=https://stream.radiojar.com/4wqre23fytzuv
+          for i in $(seq 1 10); do
+            L=$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" -m 10 "$U")
+            F=$(curl -sL -r 0-40000 -m 12 -o /tmp/f.bin -w "%{http_code} %{content_type} %{url_effective}" "$U"); T=$(file -b /tmp/f.bin | cut -c1-60)
+            H=$(echo "$L" | awk '{print $2}' | sed 's#^https://#http://#')
+            P=$(curl -sL -r 0-40000 -m 12 -o /tmp/h.bin -w "%{http_code}" "$H"); TH=$(file -b /tmp/h.bin | cut -c1-40)
+            echo "essai $i | redirection: $L | https final: $F | $T | même nœud en http: $P $TH"
+            sleep 6
+          done
+      - name: Annuaire Radio-Browser (adresses connues de la station)
+        run: |
+          for q in "القرآن الكريم" "Quran"; do
+            curl -s -G -m 20 "https://de1.api.radio-browser.info/json/stations/search" --data-urlencode "name=$q" --data-urlencode "countrycode=SA" -d limit=40 \
+            | python3 -c "
+          import json,sys
+          for s in json.load(sys.stdin):
+              print(s['lastcheckok'], s['codec'], s['bitrate'], '|', s['name'][:45], '|', s['url'][:80], '|', s['url_resolved'][:80], '|', s['homepage'][:40], '| votes', s['votes'])"
+          done | sort -u
+      - name: Tester les adresses candidates
+        run: |
+          for U in $(curl -s -G -m 20 "https://de1.api.radio-browser.info/json/stations/search" --data-urlencode "name=القرآن الكريم" --data-urlencode "countrycode=SA" -d limit=40 | python3 -c "import json,sys;print('\n'.join(sorted({s['url'] for s in json.load(sys.stdin)})))"); do
+            F=$(curl -sL -r 0-40000 -m 12 -o /tmp/c.bin -w "%{http_code} %{content_type} %{url_effective}" "$U"); echo "$U -> $F | $(file -b /tmp/c.bin | cut -c1-50)"
+          done
